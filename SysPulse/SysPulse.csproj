@@ -9,7 +9,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>SysPulse</AssemblyName>
     <RootNamespace>SysPulse</RootNamespace>
-    <Version>2.5.0</Version>
+    <Version>2.6.0</Version>
     <Product>SysPulse // PC Telemetry Matrix</Product>
     <Authors>AliElbakly</Authors>
     <Company>AliElbakly</Company>
@@ -22,9 +22,9 @@
 
   <ItemGroup>
     <Resource Include="Assets\syspulse.ico" />
-    <Content Include="Assets\syspulse.ico">
+    <None Include="Assets\syspulse.ico">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
+    </None>
   </ItemGroup>
 
 </Project>

@@ -58,6 +58,8 @@ public sealed class StorageService
             state.Games ??= new();
             state.CustomGames ??= new();
             state.NetworkSessions ??= new();
+            state.NetworkHourlyBuckets ??= new();
+            state.NetworkDailyBuckets ??= new();
             state.Activities ??= new();
             if (state.Settings.MaxActivityHistory < 500)
                 state.Settings.MaxActivityHistory = 500;

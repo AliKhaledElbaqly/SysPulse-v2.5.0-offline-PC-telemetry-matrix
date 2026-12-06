@@ -1,20 +1,23 @@
 <Window x:Class="SysPulse.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="SysPulse // PC Telemetry Matrix"
+        Title="SysPulse — لوحة مراقبة الجهاز"
         Width="1320" Height="880"
-        MinWidth="960" MinHeight="680"
+        MinWidth="1020" MinHeight="680"
         WindowStartupLocation="CenterScreen"
         Background="#09090B"
         Foreground="#F4F4F5"
         FontFamily="{StaticResource FontSans}"
-        Icon="Assets/syspulse.ico"
+        Icon="pack://application:,,,/Assets/syspulse.ico"
         UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display"
         TextOptions.TextRenderingMode="ClearType">
 
-    <Grid Background="#09090B" ClipToBounds="True">
-        <!-- Subtle Ambient Radial Glows (matching HTML radial-gradients) -->
+    <Grid x:Name="MainRootGrid" Background="#09090B" ClipToBounds="True"
+          NumberSubstitution.CultureSource="Override"
+          NumberSubstitution.CultureOverride="en-US"
+          NumberSubstitution.Substitution="AsCulture">
+        <!-- Subtle Ambient Radial Glows -->
         <Ellipse Width="640" Height="640" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-180,-180,0,0" IsHitTestVisible="False">
             <Ellipse.Fill>
                 <RadialGradientBrush>
@@ -37,14 +40,14 @@
             <StackPanel MaxWidth="1360" HorizontalAlignment="Stretch">
 
                 <!-- TOP UTILITY BAR / HEADER -->
-                <Border x:Name="CardHeader" Style="{StaticResource BentoCardStyle}" Padding="20,14" Margin="0,0,0,18">
+                <Border x:Name="CardHeader" Style="{StaticResource BentoCardStyle}" Padding="18,14" Margin="0,0,0,18">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <!-- Left: Branding & Host Info -->
+                        <!-- Branding & Host Info -->
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Border Width="42" Height="42" CornerRadius="12" BorderBrush="#4D06B6D4" BorderThickness="1" Margin="0,0,14,0">
                                 <Border.Background>
@@ -60,38 +63,38 @@
 
                             <StackPanel VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="SysPulse" FontSize="19" FontWeight="Bold" Foreground="#FFFFFF" />
-                                    <TextBlock Text=" // " FontSize="18" Foreground="#71717A" />
-                                    <TextBlock Text="MATRIX" FontSize="17" FontFamily="{StaticResource FontMono}" FontWeight="SemiBold" Foreground="#22D3EE" VerticalAlignment="Center" />
+                                    <TextBlock Text="SysPulse" FlowDirection="LeftToRight" FontSize="19" FontWeight="Bold" Foreground="#FFFFFF" />
+                                    <TextBlock Text=" // " FlowDirection="LeftToRight" FontSize="17" Foreground="#71717A" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="TxtBrandSubtitle" Text="MATRIX" FontSize="15.5" FontWeight="SemiBold" Foreground="#22D3EE" VerticalAlignment="Center" />
 
                                     <Border Background="#CC27272A" BorderBrush="#993F3F46" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock x:Name="TxtOsBadge" Text="WIN11-PRO" FontFamily="{StaticResource FontMono}" FontSize="11" Foreground="#A1A1AA" />
+                                        <TextBlock x:Name="TxtOsBadge" Text="WIN11-PRO" FlowDirection="LeftToRight" FontFamily="{StaticResource FontMono}" FontSize="10.5" Foreground="#A1A1AA" />
                                     </Border>
 
-                                    <Border Background="#1810B981" BorderBrush="#4010B981" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="Zero outbound network access — strictly local PC telemetry">
-                                        <StackPanel Orientation="Horizontal">
+                                    <Border x:Name="BorderOfflineBadge" Background="#1810B981" BorderBrush="#4010B981" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="6,0,0,0" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Path Width="10" Height="10" Stretch="Uniform" Stroke="#34D399" StrokeThickness="2" Margin="0,0,5,0"
                                                   Data="M12,2 L4,5 V11 C4,16.5 7.4,21.5 12,23 C16.6,21.5 20,16.5 20,11 V5 Z" />
-                                            <TextBlock Text="OFFLINE LOCAL" FontFamily="{StaticResource FontMono}" FontSize="10" FontWeight="SemiBold" Foreground="#34D399" />
+                                            <TextBlock x:Name="TxtOfflineBadge" Text="OFFLINE LOCAL" FontSize="10.5" FontWeight="SemiBold" Foreground="#34D399" />
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
 
-                                <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                                    <TextBlock Text="HOST: " FontSize="12" Foreground="#A1A1AA" />
-                                    <TextBlock x:Name="TxtHostName" Text="DESKTOP" FontSize="12" FontFamily="{StaticResource FontMono}" FontWeight="SemiBold" Foreground="#E4E4E7" />
+                                <StackPanel Orientation="Horizontal" Margin="0,3,0,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtHostLabel" Text="HOST: " FontSize="12" Foreground="#A1A1AA" />
+                                    <TextBlock x:Name="TxtHostName" Text="DESKTOP" FlowDirection="LeftToRight" FontSize="12" FontFamily="{StaticResource FontMono}" FontWeight="SemiBold" Foreground="#E4E4E7" />
                                     <TextBlock Text="  •  " FontSize="12" Foreground="#52525B" />
-                                    <TextBlock x:Name="TxtLastSync" Text="Synced just now" FontSize="12" FontFamily="{StaticResource FontMono}" Foreground="#A1A1AA" />
+                                    <TextBlock x:Name="TxtLastSync" Text="Synced just now" FontSize="12" Foreground="#A1A1AA" />
                                 </StackPanel>
                             </StackPanel>
                         </StackPanel>
 
-                        <!-- Right: Live Status, Settings, Refresh Matrix -->
+                        <!-- Right Controls: Live Status, Quick Guide, Language, Settings, Refresh -->
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                             <!-- Live Status Pill -->
-                            <Border Background="#E6121216" BorderBrush="#27272A" BorderThickness="1" CornerRadius="11" Padding="13,8" Margin="0,0,10,0">
+                            <Border Background="#E6121216" BorderBrush="#27272A" BorderThickness="1" CornerRadius="11" Padding="12,7" Margin="0,0,8,0">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Grid Width="10" Height="10" Margin="0,0,9,0">
+                                    <Grid Width="10" Height="10" Margin="0,0,8,0">
                                         <Ellipse x:Name="OnlinePingDot" Width="10" Height="10" Fill="#34D399" Opacity="0.65" RenderTransformOrigin="0.5,0.5">
                                             <Ellipse.RenderTransform>
                                                 <ScaleTransform x:Name="OnlinePingScale" ScaleX="1" ScaleY="1" />
@@ -99,31 +102,50 @@
                                         </Ellipse>
                                         <Ellipse Width="8" Height="8" Fill="#10B981" />
                                     </Grid>
-                                    <TextBlock Text="System Online" FontSize="12" FontWeight="Medium" Foreground="#34D399" />
+                                    <TextBlock x:Name="TxtSystemOnline" Text="System Online" FontSize="12" FontWeight="Medium" Foreground="#34D399" />
                                     <TextBlock Text="  |  " FontSize="12" Foreground="#52525B" />
-                                    <TextBlock x:Name="TxtHeaderUptime" Text="UP 00:00:00" FontSize="12" FontFamily="{StaticResource FontMono}" Foreground="#A1A1AA" />
+                                    <TextBlock x:Name="TxtUptimePrefix" Text="UP " FontSize="11.5" Foreground="#A1A1AA" />
+                                    <TextBlock x:Name="TxtHeaderUptime" Text="00:00:00" FlowDirection="LeftToRight" FontSize="12" FontFamily="{StaticResource FontMono}" Foreground="#A1A1AA" />
                                 </StackPanel>
                             </Border>
 
+                            <!-- Quick Guide Button -->
+                            <Button x:Name="BtnGuide" Style="{StaticResource GhostButtonStyle}" Padding="10,7" Click="BtnGuide_Click" Margin="0,0,8,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Width="14" Height="14" Stretch="Uniform" Stroke="#67E8F9" StrokeThickness="1.9" Margin="0,0,6,0"
+                                          Data="M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 Z M9.09,9 A3,3 0 0 1 14.83,10 C14.83,12 12,12.5 12,14.5 M12,18 H12.01" />
+                                    <TextBlock x:Name="TxtBtnGuide" Text="Quick Guide" />
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Language Switcher Button -->
+                            <Button x:Name="BtnLangToggle" Style="{StaticResource GhostButtonStyle}" Padding="10,7" Click="BtnLangToggle_Click" Margin="0,0,8,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Width="13" Height="13" Stretch="Uniform" Stroke="#C4B5FD" StrokeThickness="1.8" Margin="0,0,5,0"
+                                          Data="M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 Z M2,12 H22 M12,2 A15.3,15.3 0 0 1 16,12 A15.3,15.3 0 0 1 12,22 A15.3,15.3 0 0 1 8,12 A15.3,15.3 0 0 1 12,2 Z" />
+                                    <TextBlock x:Name="TxtBtnLangToggle" Text="EN" FontWeight="SemiBold" Foreground="#E4E4E7" />
+                                </StackPanel>
+                            </Button>
+
                             <!-- Settings Button -->
-                            <Button x:Name="BtnSettings" Style="{StaticResource GhostButtonStyle}" Click="BtnSettings_Click" Margin="0,0,10,0" ToolTip="Settings, Custom Games &amp; Offline Export">
+                            <Button x:Name="BtnSettings" Style="{StaticResource GhostButtonStyle}" Padding="10,7" Click="BtnSettings_Click" Margin="0,0,8,0">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Path Width="14" Height="14" Stretch="Uniform" Stroke="#D4D4D8" StrokeThickness="1.8" Margin="0,0,6,0"
                                           Data="M12,15 A3,3 0 1 0 12,9 A3,3 0 1 0 12,15 Z M19.4,15 A1.65,1.65 0 0 0 19.73,16.82 L19.79,16.88 A2,2 0 0 1 16.96,19.71 L16.9,19.65 A1.65,1.65 0 0 0 15.08,19.32 A1.65,1.65 0 0 0 14,20.84 V21 A2,2 0 0 1 10,21 V20.91 A1.65,1.65 0 0 0 8.92,19.4 A1.65,1.65 0 0 0 7.1,19.73 L7.04,19.79 A2,2 0 0 1 4.21,16.96 L4.27,16.9 A1.65,1.65 0 0 0 4.6,15.08 A1.65,1.65 0 0 0 3.08,14 H3 A2,2 0 0 1 3,10 H3.09 A1.65,1.65 0 0 0 4.6,8.92 A1.65,1.65 0 0 0 4.27,7.1 L4.21,7.04 A2,2 0 0 1 7.04,4.21 L7.1,4.27 A1.65,1.65 0 0 0 8.92,4.6 H9 A1.65,1.65 0 0 0 10,3.09 V3 A2,2 0 0 1 14,3 V3.09 A1.65,1.65 0 0 0 15,4.6 A1.65,1.65 0 0 0 16.82,4.27 L16.88,4.21 A2,2 0 0 1 19.71,7.04 L19.65,7.1 A1.65,1.65 0 0 0 19.32,8.92 V9 A1.65,1.65 0 0 0 20.83,10 H21 A2,2 0 0 1 21,14 H20.91 A1.65,1.65 0 0 0 19.4,15 Z" />
-                                    <TextBlock Text="Settings" />
+                                    <TextBlock x:Name="TxtBtnSettings" Text="Settings" />
                                 </StackPanel>
                             </Button>
 
                             <!-- Refresh Matrix Button -->
-                            <Button x:Name="BtnRefresh" Style="{StaticResource CyanButtonStyle}" Click="BtnRefresh_Click">
+                            <Button x:Name="BtnRefresh" Style="{StaticResource CyanButtonStyle}" Padding="13,7" Click="BtnRefresh_Click">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path x:Name="RefreshIcon" Width="14" Height="14" Stretch="Uniform" Stroke="#67E8F9" StrokeThickness="2" Margin="0,0,8,0" RenderTransformOrigin="0.5,0.5"
+                                    <Path x:Name="RefreshIcon" Width="14" Height="14" Stretch="Uniform" Stroke="#67E8F9" StrokeThickness="2" Margin="0,0,7,0" RenderTransformOrigin="0.5,0.5"
                                           Data="M21,12 A9,9 0 0 0 6,5.3 L3,8 M3,3 V8 H8 M3,12 A9,9 0 0 0 18,18.7 L21,16 M16,16 H21 V21">
                                         <Path.RenderTransform>
                                             <RotateTransform x:Name="RefreshRotate" Angle="0" />
                                         </Path.RenderTransform>
                                     </Path>
-                                    <TextBlock Text="Refresh Matrix" />
+                                    <TextBlock x:Name="TxtBtnRefresh" Text="Refresh Matrix" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -136,23 +158,23 @@
                     <!-- Card 1: Last PC Open (Boot) -->
                     <Border x:Name="CardBoot" Style="{StaticResource BentoCardStyle}" Padding="20,18" Margin="0,0,10,0" ClipToBounds="True">
                         <Grid>
-                            <Border Width="90" Height="90" CornerRadius="0,16,0,90" Background="#0D10B981" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-18,-20,0" IsHitTestVisible="False" />
+                            <Border x:Name="GlowBoot" Width="90" Height="90" CornerRadius="0,16,0,90" Background="#0D10B981" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-18,-20,0" IsHitTestVisible="False" />
                             <StackPanel>
                                 <Grid Margin="0,0,0,14">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <Path Width="13" Height="13" Stretch="Uniform" Stroke="#34D399" StrokeThickness="2.1" Margin="0,0,7,0"
                                               Data="M12,2 V12 M18.36,6.64 A9,9 0 1 1 5.64,6.64" />
-                                        <TextBlock Text="LAST PC OPEN (BOOT)" FontSize="11" FontWeight="SemiBold" Foreground="#A1A1AA" />
+                                        <TextBlock x:Name="TxtCardBootTitle" Text="LAST PC OPEN (BOOT)" FontSize="11.5" FontWeight="SemiBold" Foreground="#A1A1AA" />
                                     </StackPanel>
                                     <Border HorizontalAlignment="Right" Background="#1A10B981" BorderBrush="#3310B981" BorderThickness="1" CornerRadius="6" Padding="8,2">
-                                        <TextBlock x:Name="TxtBootBadge" Text="Cold Boot" FontFamily="{StaticResource FontMono}" FontSize="10.5" Foreground="#34D399" />
+                                        <TextBlock x:Name="TxtBootBadge" Text="Cold Boot" FontSize="10.5" Foreground="#34D399" />
                                     </Border>
                                 </Grid>
 
-                                <TextBlock x:Name="TxtLastBootTime" Text="Detecting..." FontSize="24" FontWeight="Bold" FontFamily="{StaticResource FontMono}" Foreground="#FFFFFF" />
+                                <TextBlock x:Name="TxtLastBootTime" Text="Detecting..." FontSize="23" FontWeight="Bold" Foreground="#FFFFFF" />
                                 <Grid Margin="0,10,0,0">
                                     <TextBlock x:Name="TxtLastBootRelative" Text="--" FontSize="12" FontWeight="Medium" Foreground="#E634D399" />
-                                    <TextBlock x:Name="TxtLastBootDate" Text="----" FontSize="12" FontFamily="{StaticResource FontMono}" Foreground="#71717A" HorizontalAlignment="Right" />
+                                    <TextBlock x:Name="TxtLastBootDate" Text="----" FlowDirection="LeftToRight" FontSize="12" FontFamily="{StaticResource FontMono}" Foreground="#71717A" HorizontalAlignment="Right" />
                                 </Grid>
                             </StackPanel>
                         </Grid>
@@ -161,23 +183,23 @@
                     <!-- Card 2: Last PC Close (Shutdown) -->
                     <Border x:Name="CardShutdown" Style="{StaticResource BentoCardStyle}" Padding="20,18" Margin="5,0,5,0" ClipToBounds="True">
                         <Grid>
-                            <Border Width="90" Height="90" CornerRadius="0,16,0,90" Background="#0DF43F5E" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-18,-20,0" IsHitTestVisible="False" />
+                            <Border x:Name="GlowShutdown" Width="90" Height="90" CornerRadius="0,16,0,90" Background="#0DF43F5E" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-18,-20,0" IsHitTestVisible="False" />
                             <StackPanel>
                                 <Grid Margin="0,0,0,14">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <Path Width="13" Height="13" Stretch="Uniform" Stroke="#FB7185" StrokeThickness="2.1" Margin="0,0,7,0"
                                               Data="M18.36,6.64 A9,9 0 0 1 20.77,15 M6.16,6.16 A9,9 0 1 0 18.84,18.84 M12,2 V6 M2,2 L22,22" />
-                                        <TextBlock Text="LAST PC CLOSE (SHUTDOWN)" FontSize="11" FontWeight="SemiBold" Foreground="#A1A1AA" />
+                                        <TextBlock x:Name="TxtCardShutdownTitle" Text="LAST PC CLOSE (SHUTDOWN)" FontSize="11.5" FontWeight="SemiBold" Foreground="#A1A1AA" />
                                     </StackPanel>
                                     <Border x:Name="BorderShutdownBadge" HorizontalAlignment="Right" Background="#FF27272A" BorderBrush="#FF3F3F46" BorderThickness="1" CornerRadius="6" Padding="8,2">
-                                        <TextBlock x:Name="TxtShutdownBadge" Text="Clean ACPI S5" FontFamily="{StaticResource FontMono}" FontSize="10.5" Foreground="#D4D4D8" />
+                                        <TextBlock x:Name="TxtShutdownBadge" Text="Clean ACPI S5" FontSize="10.5" Foreground="#D4D4D8" />
                                     </Border>
                                 </Grid>
 
-                                <TextBlock x:Name="TxtLastShutdownTime" Text="Detecting..." FontSize="24" FontWeight="Bold" FontFamily="{StaticResource FontMono}" Foreground="#FFFFFF" />
+                                <TextBlock x:Name="TxtLastShutdownTime" Text="Detecting..." FontSize="23" FontWeight="Bold" Foreground="#FFFFFF" />
                                 <Grid Margin="0,10,0,0">
                                     <TextBlock x:Name="TxtLastShutdownDuration" Text="Off duration: --" FontSize="12" Foreground="#D4D4D8" />
-                                    <TextBlock x:Name="TxtLastShutdownDate" Text="----" FontSize="12" FontFamily="{StaticResource FontMono}" Foreground="#71717A" HorizontalAlignment="Right" />
+                                    <TextBlock x:Name="TxtLastShutdownDate" Text="----" FlowDirection="LeftToRight" FontSize="12" FontFamily="{StaticResource FontMono}" Foreground="#71717A" HorizontalAlignment="Right" />
                                 </Grid>
                             </StackPanel>
                         </Grid>
@@ -186,31 +208,31 @@
                     <!-- Card 3: Active Session Uptime -->
                     <Border x:Name="CardSession" Style="{StaticResource BentoCardStyle}" Padding="20,18" Margin="10,0,0,0" ClipToBounds="True">
                         <Grid>
-                            <Border Width="90" Height="90" CornerRadius="0,16,0,90" Background="#0D06B6D4" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-18,-20,0" IsHitTestVisible="False" />
+                            <Border x:Name="GlowSession" Width="90" Height="90" CornerRadius="0,16,0,90" Background="#0D06B6D4" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-18,-20,0" IsHitTestVisible="False" />
                             <StackPanel>
                                 <Grid Margin="0,0,0,14">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <Path Width="13" Height="13" Stretch="Uniform" Stroke="#22D3EE" StrokeThickness="2.1" Margin="0,0,7,0"
                                               Data="M10,2 H14 M12,14 L15,11 M12,22 A8,8 0 1 0 12,6 A8,8 0 1 0 12,22 Z" />
-                                        <TextBlock Text="ACTIVE SESSION UPTIME" FontSize="11" FontWeight="SemiBold" Foreground="#A1A1AA" />
+                                        <TextBlock x:Name="TxtCardSessionTitle" Text="ACTIVE SESSION UPTIME" FontSize="11.5" FontWeight="SemiBold" Foreground="#A1A1AA" />
                                     </StackPanel>
                                     <Border HorizontalAlignment="Right" Background="#1A06B6D4" BorderBrush="#3306B6D4" BorderThickness="1" CornerRadius="6" Padding="8,2">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Ellipse Width="6" Height="6" Fill="#22D3EE" Margin="0,0,5,0" />
-                                            <TextBlock Text="LIVE" FontFamily="{StaticResource FontMono}" FontSize="10.5" Foreground="#22D3EE" />
+                                            <TextBlock x:Name="TxtLiveBadge" Text="LIVE" FontSize="10.5" Foreground="#22D3EE" />
                                         </StackPanel>
                                     </Border>
                                 </Grid>
 
-                                <TextBlock x:Name="TxtLiveSessionClock" Text="00h 00m 00s" FontSize="24" FontWeight="Bold" FontFamily="{StaticResource FontMono}" Foreground="#67E8F9" />
+                                <TextBlock x:Name="TxtLiveSessionClock" Text="00h 00m 00s" FlowDirection="LeftToRight" HorizontalAlignment="Left" FontSize="24" FontWeight="Bold" FontFamily="{StaticResource FontMono}" Foreground="#67E8F9" />
                                 <Grid Margin="0,10,0,0">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Idle time: " FontSize="12" Foreground="#A1A1AA" />
-                                        <TextBlock x:Name="TxtIdleTime" Text="0s" FontSize="12" FontFamily="{StaticResource FontMono}" FontWeight="SemiBold" Foreground="#E4E4E7" />
+                                        <TextBlock x:Name="TxtIdleLabel" Text="Idle time: " FontSize="12" Foreground="#A1A1AA" />
+                                        <TextBlock x:Name="TxtIdleTime" Text="0s" FontSize="12" FontWeight="SemiBold" Foreground="#E4E4E7" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                        <TextBlock Text="User: " FontSize="12" Foreground="#A1A1AA" />
-                                        <TextBlock x:Name="TxtCurrentUser" Text="User" FontSize="12" FontFamily="{StaticResource FontMono}" FontWeight="SemiBold" Foreground="#E4E4E7" />
+                                        <TextBlock x:Name="TxtUserLabel" Text="User: " FontSize="12" Foreground="#A1A1AA" />
+                                        <TextBlock x:Name="TxtCurrentUser" Text="User" FlowDirection="LeftToRight" FontSize="12" FontFamily="{StaticResource FontMono}" FontWeight="SemiBold" Foreground="#E4E4E7" />
                                     </StackPanel>
                                 </Grid>
                             </StackPanel>
@@ -239,17 +261,17 @@
                                                   Data="M6,11 H10 M8,9 V13 M15,12 H15.01 M18,10 H18.01 M17.32,5 H6.68 A4,4 0 0 0 2.7,8.6 L2,15 A3,3 0 0 0 7.1,17.2 L9.5,15 H14.5 L16.9,17.2 A3,3 0 0 0 22,15 L21.3,8.6 A4,4 0 0 0 17.32,5 Z" />
                                         </Border>
                                         <StackPanel>
-                                            <TextBlock Text="Last 5 Games Executed" FontSize="15.5" FontWeight="SemiBold" Foreground="#FFFFFF" />
-                                            <TextBlock Text="Auto-detected from Steam, Epic &amp; live process monitor" FontSize="12" Foreground="#A1A1AA" />
+                                            <TextBlock x:Name="TxtGamesTitle" Text="Last 5 Games Executed" FontSize="15.5" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                                            <TextBlock x:Name="TxtGamesSubtitle" Text="Auto-detected from Steam, Epic &amp; live process monitor" FontSize="12" Foreground="#A1A1AA" />
                                         </StackPanel>
                                     </StackPanel>
 
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <Button Style="{StaticResource GhostButtonStyle}" Padding="9,5" Margin="0,0,8,0" Click="BtnQuickAddGame_Click" ToolTip="Register a custom game .exe to track">
-                                            <TextBlock Text="+ Track Game" FontSize="11" FontFamily="{StaticResource FontMono}" Foreground="#C4B5FD" />
+                                        <Button x:Name="BtnQuickAddGame" Style="{StaticResource GhostButtonStyle}" Padding="9,5" Margin="0,0,8,0" Click="BtnQuickAddGame_Click">
+                                            <TextBlock x:Name="TxtBtnTrackGame" Text="+ Track Game" FontSize="11.5" Foreground="#C4B5FD" />
                                         </Button>
                                         <Border Background="#FF18181B" BorderBrush="#FF27272A" BorderThickness="1" CornerRadius="8" Padding="10,5">
-                                            <TextBlock x:Name="TxtTotalGamingWeek" Text="0.0h this week" FontFamily="{StaticResource FontMono}" FontSize="11.5" Foreground="#D4D4D8" />
+                                            <TextBlock x:Name="TxtTotalGamingWeek" Text="0.0h this week" FontSize="11.5" Foreground="#D4D4D8" />
                                         </Border>
                                     </StackPanel>
                                 </Grid>
@@ -268,19 +290,19 @@
                                                   Data="M7,16 V4 M7,4 L3,8 M7,4 L11,8 M17,8 V20 M17,20 L13,16 M17,20 L21,16" />
                                         </Border>
                                         <StackPanel>
-                                            <TextBlock Text="Network Telemetry (Last 3 Login Sessions)" FontSize="15.5" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                                            <TextBlock x:Name="TxtNetworkTitle" Text="Network Telemetry (Last 3 Login Sessions)" FontSize="15.5" FontWeight="SemiBold" Foreground="#FFFFFF" />
                                             <TextBlock x:Name="TxtAdapterName" Text="Adapter: Detecting..." FontSize="12" Foreground="#A1A1AA" TextTrimming="CharacterEllipsis" MaxWidth="420" />
                                         </StackPanel>
                                     </StackPanel>
 
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,12,0" VerticalAlignment="Center">
                                             <Ellipse Width="7" Height="7" Fill="#22D3EE" Margin="0,0,5,0" />
-                                            <TextBlock Text="Download" FontFamily="{StaticResource FontMono}" FontSize="11" Foreground="#22D3EE" />
+                                            <TextBlock x:Name="TxtDownloadLegend" Text="Download" FontSize="11.5" Foreground="#22D3EE" />
                                         </StackPanel>
-                                        <StackPanel Orientation="Horizontal">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Ellipse Width="7" Height="7" Fill="#A78BFA" Margin="0,0,5,0" />
-                                            <TextBlock Text="Upload" FontFamily="{StaticResource FontMono}" FontSize="11" Foreground="#A78BFA" />
+                                            <TextBlock x:Name="TxtUploadLegend" Text="Upload" FontSize="11.5" Foreground="#A78BFA" />
                                         </StackPanel>
                                     </StackPanel>
                                 </Grid>
@@ -305,10 +327,10 @@
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <Path Width="14" Height="14" Stretch="Uniform" Stroke="#FBBF24" StrokeThickness="1.9" Margin="0,0,7,0"
                                               Data="M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 Z M2,12 H22 M12,2 A15.3,15.3 0 0 1 16,12 A15.3,15.3 0 0 1 12,22 A15.3,15.3 0 0 1 8,12 A15.3,15.3 0 0 1 12,2 Z" />
-                                        <TextBlock Text="LAST ACTIVE BROWSER" FontSize="11" FontWeight="SemiBold" Foreground="#A1A1AA" />
+                                        <TextBlock x:Name="TxtBrowserCardTitle" Text="LAST ACTIVE BROWSER" FontSize="11.5" FontWeight="SemiBold" Foreground="#A1A1AA" />
                                     </StackPanel>
                                     <Border x:Name="BorderBrowserStatus" HorizontalAlignment="Right" Background="#1AF59E0B" BorderBrush="#33F59E0B" BorderThickness="1" CornerRadius="10" Padding="10,3">
-                                        <TextBlock x:Name="TxtBrowserStatus" Text="Scanning..." FontFamily="{StaticResource FontMono}" FontSize="10.5" Foreground="#FBBF24" />
+                                        <TextBlock x:Name="TxtBrowserStatus" Text="Scanning..." FontSize="10.5" Foreground="#FBBF24" />
                                     </Border>
                                 </Grid>
 
@@ -326,21 +348,21 @@
                                                 <GradientStop Color="#F59E0B" Offset="1" />
                                             </LinearGradientBrush>
                                         </Border.Background>
-                                        <TextBlock x:Name="TxtBrowserMonogram" Text="B" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="TxtBrowserMonogram" Text="B" FlowDirection="LeftToRight" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
 
                                     <StackPanel Grid.Column="1">
                                         <Grid>
-                                            <TextBlock x:Name="TxtBrowserName" Text="No Browser Running" FontSize="16" FontWeight="Bold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" Margin="0,0,70,0" />
-                                            <TextBlock x:Name="TxtBrowserLastActive" Text="Idle" FontFamily="{StaticResource FontMono}" FontSize="11.5" Foreground="#FBBF24" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="TxtBrowserName" Text="No Browser Running" FontSize="15.5" FontWeight="Bold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" Margin="0,0,75,0" />
+                                            <TextBlock x:Name="TxtBrowserLastActive" Text="Idle" FontSize="11.5" Foreground="#FBBF24" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                         </Grid>
-                                        <TextBlock x:Name="TxtBrowserVersion" Text="Waiting for browser activity" FontFamily="{StaticResource FontMono}" FontSize="11.5" Foreground="#A1A1AA" Margin="0,2,0,8" />
+                                        <TextBlock x:Name="TxtBrowserVersion" Text="Waiting for browser activity" FontSize="11.5" Foreground="#A1A1AA" Margin="0,2,0,8" />
 
                                         <Border Background="#FF141418" BorderBrush="#FF27272A" BorderThickness="1" CornerRadius="8" Padding="9,5" HorizontalAlignment="Left">
                                             <StackPanel Orientation="Horizontal">
                                                 <Path Width="11" Height="11" Stretch="Uniform" Stroke="#22D3EE" StrokeThickness="2" Margin="0,0,6,0"
                                                       Data="M10,13 A5,5 0 0 0 17.54,13 L20.54,10 A5,5 0 0 0 13.47,2.93 L11.75,4.64 M14,11 A5,5 0 0 0 6.46,11 L3.46,14 A5,5 0 0 0 10.53,21.07 L12.24,19.36" />
-                                                <TextBlock x:Name="TxtBrowserTitle" Text="No active window" FontFamily="{StaticResource FontMono}" FontSize="11.5" Foreground="#D4D4D8" TextTrimming="CharacterEllipsis" MaxWidth="290" />
+                                                <TextBlock x:Name="TxtBrowserTitle" Text="No active window" FontSize="11.5" Foreground="#D4D4D8" TextTrimming="CharacterEllipsis" MaxWidth="290" />
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>
@@ -351,20 +373,20 @@
                                     <UniformGrid Columns="3">
                                         <Border Background="#B318181B" BorderBrush="#CC27272A" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="0,0,6,0">
                                             <StackPanel>
-                                                <TextBlock Text="PROCESSES" FontSize="9.5" FontWeight="SemiBold" Foreground="#71717A" />
-                                                <TextBlock x:Name="TxtBrowserProcs" Text="0 Procs" FontFamily="{StaticResource FontMono}" FontSize="12" FontWeight="SemiBold" Foreground="#E4E4E7" Margin="0,3,0,0" />
+                                                <TextBlock x:Name="TxtBrowserProcsLabel" Text="PROCESSES" FontSize="10" FontWeight="SemiBold" Foreground="#71717A" />
+                                                <TextBlock x:Name="TxtBrowserProcs" Text="0 Procs" FontSize="12" FontWeight="SemiBold" Foreground="#E4E4E7" Margin="0,3,0,0" />
                                             </StackPanel>
                                         </Border>
                                         <Border Background="#B318181B" BorderBrush="#CC27272A" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="3,0,3,0">
                                             <StackPanel>
-                                                <TextBlock Text="MEMORY" FontSize="9.5" FontWeight="SemiBold" Foreground="#71717A" />
-                                                <TextBlock x:Name="TxtBrowserRam" Text="0 MB" FontFamily="{StaticResource FontMono}" FontSize="12" FontWeight="SemiBold" Foreground="#E4E4E7" Margin="0,3,0,0" />
+                                                <TextBlock x:Name="TxtBrowserRamLabel" Text="MEMORY" FontSize="10" FontWeight="SemiBold" Foreground="#71717A" />
+                                                <TextBlock x:Name="TxtBrowserRam" Text="0 MB" FontSize="12" FontWeight="SemiBold" Foreground="#E4E4E7" Margin="0,3,0,0" />
                                             </StackPanel>
                                         </Border>
                                         <Border Background="#B318181B" BorderBrush="#CC27272A" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="6,0,0,0">
                                             <StackPanel>
-                                                <TextBlock Text="MAIN PID" FontSize="9.5" FontWeight="SemiBold" Foreground="#71717A" />
-                                                <TextBlock x:Name="TxtBrowserPid" Text="PID --" FontFamily="{StaticResource FontMono}" FontSize="12" FontWeight="SemiBold" Foreground="#E4E4E7" Margin="0,3,0,0" />
+                                                <TextBlock x:Name="TxtBrowserPidLabel" Text="MAIN PID" FontSize="10" FontWeight="SemiBold" Foreground="#71717A" />
+                                                <TextBlock x:Name="TxtBrowserPid" Text="PID --" FlowDirection="LeftToRight" HorizontalAlignment="Left" FontFamily="{StaticResource FontMono}" FontSize="12" FontWeight="SemiBold" Foreground="#E4E4E7" Margin="0,3,0,0" />
                                             </StackPanel>
                                         </Border>
                                     </UniformGrid>
@@ -389,14 +411,14 @@
                                                   Data="M22,12 H18 L15,21 L9,3 L6,12 H2" />
                                         </Border>
                                         <StackPanel>
-                                            <TextBlock Text="Last Activity on PC" FontSize="15.5" FontWeight="SemiBold" Foreground="#FFFFFF" />
-                                            <TextBlock Text="Extended real-time kernel &amp; user event log" FontSize="12" Foreground="#A1A1AA" />
+                                            <TextBlock x:Name="TxtActivityTitle" Text="Last Activity on PC" FontSize="15.5" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                                            <TextBlock x:Name="TxtActivitySubtitle" Text="Extended real-time kernel &amp; user event log" FontSize="12" Foreground="#A1A1AA" />
                                         </StackPanel>
                                     </StackPanel>
 
                                     <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <TextBlock Text="LIVE STREAM" FontFamily="{StaticResource FontMono}" FontSize="10" Foreground="#34D399" HorizontalAlignment="Right" />
-                                        <TextBlock x:Name="TxtActivityCount" Text="0 / 500 LOGS" FontFamily="{StaticResource FontMono}" FontSize="10.5" Foreground="#71717A" HorizontalAlignment="Right" Margin="0,2,0,0" />
+                                        <TextBlock x:Name="TxtLiveStream" Text="LIVE STREAM" FontSize="10.5" FontWeight="SemiBold" Foreground="#34D399" HorizontalAlignment="Right" />
+                                        <TextBlock x:Name="TxtActivityCount" Text="0 / 500 LOGS" FontSize="10.5" Foreground="#71717A" HorizontalAlignment="Right" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </Grid>
 
@@ -408,11 +430,11 @@
                                     </Grid.RowDefinitions>
 
                                     <WrapPanel Grid.Row="0" Margin="0,0,0,8">
-                                        <RadioButton Content="ALL" Tag="ALL" GroupName="LogFilter" IsChecked="True" Style="{StaticResource FilterPillStyle}" Checked="LogFilter_Changed" Margin="0,0,5,0" />
-                                        <RadioButton Content="WINDOW" Tag="WINDOW" GroupName="LogFilter" Style="{StaticResource FilterPillStyle}" Checked="LogFilter_Changed" Margin="0,0,5,0" />
-                                        <RadioButton Content="PROC" Tag="PROC" GroupName="LogFilter" Style="{StaticResource FilterPillStyle}" Checked="LogFilter_Changed" Margin="0,0,5,0" />
-                                        <RadioButton Content="POWER" Tag="POWER" GroupName="LogFilter" Style="{StaticResource FilterPillStyle}" Checked="LogFilter_Changed" Margin="0,0,5,0" />
-                                        <RadioButton Content="SYSTEM" Tag="SYSTEM" GroupName="LogFilter" Style="{StaticResource FilterPillStyle}" Checked="LogFilter_Changed" />
+                                        <RadioButton x:Name="FilterAll" Content="ALL" Tag="ALL" GroupName="LogFilter" IsChecked="True" Style="{StaticResource FilterPillStyle}" Checked="LogFilter_Changed" Margin="0,0,5,0" />
+                                        <RadioButton x:Name="FilterWindow" Content="WINDOW" Tag="WINDOW" GroupName="LogFilter" Style="{StaticResource FilterPillStyle}" Checked="LogFilter_Changed" Margin="0,0,5,0" />
+                                        <RadioButton x:Name="FilterProc" Content="PROC" Tag="PROC" GroupName="LogFilter" Style="{StaticResource FilterPillStyle}" Checked="LogFilter_Changed" Margin="0,0,5,0" />
+                                        <RadioButton x:Name="FilterPower" Content="POWER" Tag="POWER" GroupName="LogFilter" Style="{StaticResource FilterPillStyle}" Checked="LogFilter_Changed" Margin="0,0,5,0" />
+                                        <RadioButton x:Name="FilterSystem" Content="SYSTEM" Tag="SYSTEM" GroupName="LogFilter" Style="{StaticResource FilterPillStyle}" Checked="LogFilter_Changed" />
                                     </WrapPanel>
 
                                     <Border Grid.Row="1" Background="#FF0D0D11" BorderBrush="#FF27272A" BorderThickness="1" CornerRadius="8" Padding="9,5">
@@ -422,13 +444,11 @@
                                                      Foreground="#E4E4E7"
                                                      CaretBrush="#22D3EE"
                                                      BorderThickness="0"
-                                                     FontFamily="{StaticResource FontMono}"
-                                                     FontSize="11.5"
+                                                     FontSize="12"
                                                      TextChanged="TxtLogSearch_TextChanged" />
                                             <TextBlock x:Name="TxtLogSearchPlaceholder"
                                                        Text="Filter log history (app, event, badge)..."
-                                                       FontFamily="{StaticResource FontMono}"
-                                                       FontSize="11"
+                                                       FontSize="11.5"
                                                        Foreground="#52525B"
                                                        IsHitTestVisible="False"
                                                        VerticalAlignment="Center" />
@@ -436,7 +456,7 @@
                                     </Border>
                                 </Grid>
 
-                                <!-- Scrollable Long Activity Timeline (shows up to 500 persisted logs cleanly) -->
+                                <!-- Scrollable Long Activity Timeline -->
                                 <ScrollViewer Grid.Row="2" MaxHeight="560" MinHeight="380" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,2,6,4">
                                     <Border BorderBrush="#FF27272A" BorderThickness="1,0,0,0" Margin="7,4,0,4" Padding="14,0,0,0">
                                         <StackPanel x:Name="ActivityTimelinePanel" />
@@ -447,11 +467,171 @@
                     </Grid>
                 </Grid>
 
+                <!-- ROW 3: NETWORK USAGE ANALYTICS (24H / 7D / MONTH) + TOP INTERNET APPS -->
+                <Border x:Name="CardNetworkAnalytics" Style="{StaticResource BentoCardStyle}" Padding="22,20" Margin="0,18,0,0">
+                    <StackPanel>
+                        <!-- Header + Time Range Selector Pills -->
+                        <Grid Margin="0,0,0,16">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="36" Height="36" CornerRadius="10" BorderBrush="#4006B6D4" BorderThickness="1" Margin="0,0,12,0">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#2606B6D4" Offset="0" />
+                                            <GradientStop Color="#268B5CF6" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <Path Width="17" Height="17" Stretch="Uniform" Stroke="#22D3EE" StrokeThickness="2"
+                                          Data="M3,20 H21 M6,17 V11 M10,17 V7 M14,17 V13 M18,17 V4" />
+                                </Border>
+                                <StackPanel>
+                                    <TextBlock x:Name="TxtNetAnalyticsTitle" Text="Network Usage Analytics &amp; Top Apps" FontSize="15.5" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                                    <TextBlock x:Name="TxtNetAnalyticsSubtitle" Text="Visual breakdown for the last 24 hours, 7 days, and month plus top apps, games &amp; streaming" FontSize="12" Foreground="#A1A1AA" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <!-- Accuracy Mode Pill (Clickable to enable 100% Kernel-Exact when not Admin) -->
+                                <Button x:Name="BtnAccuracyMode" Style="{StaticResource GhostButtonStyle}" Padding="10,6" Margin="0,0,8,0" Click="BtnAccuracyMode_Click">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Ellipse x:Name="DotAccuracyMode" Width="7" Height="7" Fill="#F59E0B" Margin="0,0,6,0" />
+                                        <TextBlock x:Name="TxtAccuracyMode" Text="Local Estimate • Enable 100%" FontSize="11" Foreground="#FCD34D" />
+                                    </StackPanel>
+                                </Button>
+
+                                <!-- Open Permanent CSV Usage Audit Log Button -->
+                                <Button x:Name="BtnOpenUsageLog" Style="{StaticResource GhostButtonStyle}" Padding="10,6" Margin="0,0,10,0" Click="BtnOpenUsageLog_Click">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Path Width="13" Height="13" Stretch="Uniform" Stroke="#34D399" StrokeThickness="1.9" Margin="0,0,6,0"
+                                              Data="M14,2 H6 A2,2 0 0 0 4,4 V20 A2,2 0 0 0 6,22 H18 A2,2 0 0 0 20,20 V8 Z M14,2 V8 H20 M8,13 H16 M8,17 H13" />
+                                        <TextBlock x:Name="TxtBtnOpenUsageLog" Text="Audit Log (CSV)" FontSize="11" Foreground="#6EE7B7" />
+                                    </StackPanel>
+                                </Button>
+
+                                <RadioButton x:Name="RbRange24h" Content="Last 24 Hours" Tag="24H" GroupName="NetRangeFilter" IsChecked="True" Style="{StaticResource FilterPillStyle}" Padding="11,6" Margin="0,0,6,0" Checked="NetRangeFilter_Changed" />
+                                <RadioButton x:Name="RbRange7d" Content="Last 7 Days" Tag="7D" GroupName="NetRangeFilter" Style="{StaticResource FilterPillStyle}" Padding="11,6" Margin="0,0,6,0" Checked="NetRangeFilter_Changed" />
+                                <RadioButton x:Name="RbRange30d" Content="Month (30d)" Tag="30D" GroupName="NetRangeFilter" Style="{StaticResource FilterPillStyle}" Padding="11,6" Checked="NetRangeFilter_Changed" />
+                            </WrapPanel>
+                        </Grid>
+
+                        <!-- KPI Summary Strip -->
+                        <UniformGrid Columns="4" Margin="0,0,0,16">
+                            <Border Background="#9918181B" BorderBrush="#CC27272A" BorderThickness="1" CornerRadius="11" Padding="13,10" Margin="0,0,8,0">
+                                <StackPanel>
+                                    <TextBlock x:Name="TxtKpiTotalLabel" Text="TOTAL USAGE" FontSize="10.5" FontWeight="SemiBold" Foreground="#A1A1AA" />
+                                    <TextBlock x:Name="TxtKpiTotalVal" Text="0 B" FontSize="18" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="#9918181B" BorderBrush="#3306B6D4" BorderThickness="1" CornerRadius="11" Padding="13,10" Margin="4,0,4,0">
+                                <StackPanel>
+                                    <TextBlock x:Name="TxtKpiDownloadLabel" Text="DOWNLOAD" FontSize="10.5" FontWeight="SemiBold" Foreground="#22D3EE" />
+                                    <TextBlock x:Name="TxtKpiDownloadVal" Text="0 B" FontSize="18" FontWeight="Bold" Foreground="#67E8F9" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="#9918181B" BorderBrush="#338B5CF6" BorderThickness="1" CornerRadius="11" Padding="13,10" Margin="4,0,4,0">
+                                <StackPanel>
+                                    <TextBlock x:Name="TxtKpiUploadLabel" Text="UPLOAD" FontSize="10.5" FontWeight="SemiBold" Foreground="#A78BFA" />
+                                    <TextBlock x:Name="TxtKpiUploadVal" Text="0 B" FontSize="18" FontWeight="Bold" Foreground="#C4B5FD" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="#9918181B" BorderBrush="#3310B981" BorderThickness="1" CornerRadius="11" Padding="13,10" Margin="8,0,0,0">
+                                <StackPanel>
+                                    <TextBlock x:Name="TxtKpiPeakLabel" Text="PEAK SPEED" FontSize="10.5" FontWeight="SemiBold" Foreground="#34D399" />
+                                    <TextBlock x:Name="TxtKpiPeakVal" Text="0.0 Mbps" FontSize="18" FontWeight="Bold" Foreground="#6EE7B7" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <!-- Two-Column Analytics Body: Left Visual Chart (7*) | Right Top Internet Apps (5*) -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="7*" />
+                                <ColumnDefinition Width="18" />
+                                <ColumnDefinition Width="5*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Left: Visual Stacked Bar Chart -->
+                            <Border Grid.Column="0" Background="#99141418" BorderBrush="#CC27272A" BorderThickness="1" CornerRadius="14" Padding="16,14">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+
+                                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                                        <TextBlock x:Name="TxtChartHeading" Text="Hourly Traffic — Last 24 Hours" FontSize="13" FontWeight="SemiBold" Foreground="#E4E4E7" VerticalAlignment="Center" />
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Border Background="#FF0D0D11" BorderBrush="#FF27272A" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="0,0,10,0">
+                                                <TextBlock x:Name="TxtChartScaleMax" Text="Max: 0 B" FontSize="10.5" Foreground="#A1A1AA" />
+                                            </Border>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,10,0" VerticalAlignment="Center">
+                                                <Ellipse Width="7" Height="7" Fill="#22D3EE" Margin="0,0,5,0" />
+                                                <TextBlock x:Name="TxtChartDlLegend" Text="Download" FontSize="11" Foreground="#22D3EE" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Ellipse Width="7" Height="7" Fill="#A78BFA" Margin="0,0,5,0" />
+                                                <TextBlock x:Name="TxtChartUlLegend" Text="Upload" FontSize="11" Foreground="#A78BFA" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <!-- Chronological Left-to-Right Plot Container -->
+                                    <Grid x:Name="NetworkChartPlot" Grid.Row="1" FlowDirection="LeftToRight" MinHeight="258">
+                                        <!-- Subtle horizontal reference gridlines -->
+                                        <Grid Margin="0,6,0,26" IsHitTestVisible="False">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="*" />
+                                                <RowDefinition Height="*" />
+                                                <RowDefinition Height="*" />
+                                                <RowDefinition Height="*" />
+                                            </Grid.RowDefinitions>
+                                            <Border Grid.Row="0" BorderBrush="#223F3F46" BorderThickness="0,1,0,0" />
+                                            <Border Grid.Row="1" BorderBrush="#223F3F46" BorderThickness="0,1,0,0" />
+                                            <Border Grid.Row="2" BorderBrush="#223F3F46" BorderThickness="0,1,0,0" />
+                                            <Border Grid.Row="3" BorderBrush="#333F3F46" BorderThickness="0,1,0,1" />
+                                        </Grid>
+
+                                        <!-- Dynamic Bars -->
+                                        <UniformGrid x:Name="NetworkChartBarsGrid" Rows="1" Margin="2,6,2,0" />
+
+                                        <!-- Empty state hint overlay -->
+                                        <TextBlock x:Name="TxtChartNoData"
+                                                   Text="Recording local NIC activity..."
+                                                   Visibility="Collapsed"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   TextAlignment="Center"
+                                                   TextWrapping="Wrap"
+                                                   MaxWidth="420"
+                                                   FontSize="12"
+                                                   Foreground="#71717A"
+                                                   Margin="0,0,0,20" />
+                                    </Grid>
+                                </Grid>
+                            </Border>
+
+                            <!-- Right: Top Internet Apps, Games & Streaming -->
+                            <Border Grid.Column="2" Background="#99141418" BorderBrush="#CC27272A" BorderThickness="1" CornerRadius="14" Padding="16,14">
+                                <StackPanel>
+                                    <StackPanel Margin="0,0,0,12">
+                                        <TextBlock x:Name="TxtTopAppsTitle" Text="Top Internet Apps, Games &amp; Streaming" FontSize="13.5" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                                        <TextBlock x:Name="TxtTopAppsSubtitle" Text="Highest data consumers for the selected time window" FontSize="11.5" Foreground="#A1A1AA" Margin="0,2,0,0" />
+                                    </StackPanel>
+
+                                    <ScrollViewer MaxHeight="274" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,4,0">
+                                        <StackPanel x:Name="TopAppsListPanel" />
+                                    </ScrollViewer>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
                 <!-- COPYRIGHT FOOTER -->
                 <Grid Margin="4,18,4,0">
-                    <TextBlock Text="SysPulse // PC Telemetry Matrix • 100% Offline Local Engine"
-                               FontFamily="{StaticResource FontMono}" FontSize="11" Foreground="#52525B" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TxtFooterLeft" Text="SysPulse // PC Telemetry Matrix • 100% Offline Local Engine"
+                               FontSize="11.5" Foreground="#52525B" VerticalAlignment="Center" />
                     <TextBlock Text="© 2026 @AliElbakly  •  alialbaqly@gmail.com"
+                               FlowDirection="LeftToRight"
                                FontFamily="{StaticResource FontMono}" FontSize="11" Foreground="#71717A" HorizontalAlignment="Right" VerticalAlignment="Center" />
                 </Grid>
             </StackPanel>
@@ -459,15 +639,26 @@
 
         <!-- SETTINGS & OFFLINE TOOLS MODAL OVERLAY -->
         <Grid x:Name="SettingsOverlay" Visibility="Collapsed" Background="#B3000000">
-            <Border Width="480" VerticalAlignment="Center" HorizontalAlignment="Center" Background="#FF111116" BorderBrush="#FF3F3F46" BorderThickness="1" CornerRadius="18" Padding="24">
+            <Border Width="500" VerticalAlignment="Center" HorizontalAlignment="Center" Background="#FF111116" BorderBrush="#FF3F3F46" BorderThickness="1" CornerRadius="18" Padding="24">
                 <StackPanel>
-                    <Grid Margin="0,0,0,18">
+                    <Grid Margin="0,0,0,16">
                         <StackPanel>
-                            <TextBlock Text="SysPulse Settings &amp; Tools" FontSize="17" FontWeight="Bold" Foreground="#FFFFFF" />
-                            <TextBlock Text="100% offline local engine • up to 500 stored activity logs" FontSize="12" Foreground="#A1A1AA" Margin="0,2,0,0" />
+                            <TextBlock x:Name="TxtSettingsTitle" Text="SysPulse Settings &amp; Tools" FontSize="17" FontWeight="Bold" Foreground="#FFFFFF" />
+                            <TextBlock x:Name="TxtSettingsSubtitle" Text="100% offline local engine • up to 500 stored activity logs" FontSize="12" Foreground="#A1A1AA" Margin="0,2,0,0" />
                         </StackPanel>
                         <Button Content="✕" HorizontalAlignment="Right" VerticalAlignment="Top" Style="{StaticResource GhostButtonStyle}" Padding="10,4" Click="BtnCloseSettings_Click" />
                     </Grid>
+
+                    <!-- Language Selection -->
+                    <Border Background="#FF18181D" BorderBrush="#FF27272A" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock x:Name="TxtSettingsLangLabel" Text="Interface Language" FontSize="11.5" FontWeight="SemiBold" Foreground="#67E8F9" Margin="0,0,0,9" />
+                            <UniformGrid Columns="2">
+                                <RadioButton x:Name="RbLangAr" Content="العربية (الفصحى المبسّطة)" GroupName="AppLang" Style="{StaticResource FilterPillStyle}" FontFamily="{StaticResource FontSans}" FontSize="12" Padding="10,7" Margin="0,0,6,0" Checked="SettingsLang_Changed" />
+                                <RadioButton x:Name="RbLangEn" Content="English" GroupName="AppLang" Style="{StaticResource FilterPillStyle}" FontFamily="{StaticResource FontSans}" FontSize="12" Padding="10,7" Margin="6,0,0,0" Checked="SettingsLang_Changed" />
+                            </UniformGrid>
+                        </StackPanel>
+                    </Border>
 
                     <!-- Startup & Tray Toggles -->
                     <Border Background="#FF18181D" BorderBrush="#FF27272A" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
@@ -480,14 +671,14 @@
                     <!-- Track Custom Game -->
                     <Border Background="#FF18181D" BorderBrush="#FF27272A" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
                         <StackPanel>
-                            <TextBlock Text="TRACK CUSTOM GAME (.EXE)" FontFamily="{StaticResource FontMono}" FontSize="10.5" FontWeight="SemiBold" Foreground="#A78BFA" Margin="0,0,0,8" />
+                            <TextBlock x:Name="TxtCustomGameHeader" Text="TRACK CUSTOM GAME (.EXE)" FontSize="11" FontWeight="SemiBold" Foreground="#A78BFA" Margin="0,0,0,8" />
                             <Grid Margin="0,0,0,8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBox x:Name="TxtCustomGameExe" Background="#FF0D0D11" Foreground="#F4F4F5" CaretBrush="#22D3EE" BorderBrush="#FF27272A" Padding="8,6" FontFamily="{StaticResource FontMono}" FontSize="12" ToolTip="Process name or path to .exe" />
-                                <Button Grid.Column="1" Content="Browse..." Style="{StaticResource GhostButtonStyle}" Margin="8,0,0,0" Click="BtnBrowseGameExe_Click" />
+                                <TextBox x:Name="TxtCustomGameExe" FlowDirection="LeftToRight" Background="#FF0D0D11" Foreground="#F4F4F5" CaretBrush="#22D3EE" BorderBrush="#FF27272A" Padding="8,6" FontFamily="{StaticResource FontMono}" FontSize="12" />
+                                <Button x:Name="BtnBrowseGameExe" Grid.Column="1" Content="Browse..." Style="{StaticResource GhostButtonStyle}" Margin="8,0,0,0" Click="BtnBrowseGameExe_Click" />
                             </Grid>
                             <Grid Margin="0,0,0,10">
                                 <Grid.ColumnDefinitions>
@@ -495,32 +686,103 @@
                                     <ColumnDefinition Width="8" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <TextBox x:Name="TxtCustomGameTitle" Background="#FF0D0D11" Foreground="#F4F4F5" CaretBrush="#22D3EE" BorderBrush="#FF27272A" Padding="8,6" FontSize="12" ToolTip="Display title (e.g. Cyberpunk 2077)" />
-                                <TextBox x:Name="TxtCustomGamePlatform" Grid.Column="2" Text="Local" Background="#FF0D0D11" Foreground="#F4F4F5" CaretBrush="#22D3EE" BorderBrush="#FF27272A" Padding="8,6" FontFamily="{StaticResource FontMono}" FontSize="12" ToolTip="Platform label" />
+                                <TextBox x:Name="TxtCustomGameTitle" Background="#FF0D0D11" Foreground="#F4F4F5" CaretBrush="#22D3EE" BorderBrush="#FF27272A" Padding="8,6" FontSize="12" />
+                                <TextBox x:Name="TxtCustomGamePlatform" Grid.Column="2" Text="Local" Background="#FF0D0D11" Foreground="#F4F4F5" CaretBrush="#22D3EE" BorderBrush="#FF27272A" Padding="8,6" FontSize="12" />
                             </Grid>
-                            <Button Content="Add Game to Tracker" Style="{StaticResource CyanButtonStyle}" HorizontalAlignment="Left" Padding="12,6" Click="BtnAddCustomGame_Click" />
+                            <Button x:Name="BtnAddCustomGame" Content="Add Game to Tracker" Style="{StaticResource CyanButtonStyle}" HorizontalAlignment="Left" Padding="12,6" Click="BtnAddCustomGame_Click" />
                         </StackPanel>
                     </Border>
 
                     <!-- Local Data Actions -->
                     <UniformGrid Columns="3" Margin="0,0,0,14">
-                        <Button Content="Export JSON" Style="{StaticResource GhostButtonStyle}" Margin="0,0,6,0" Click="BtnExportJson_Click" />
-                        <Button Content="Data Folder" Style="{StaticResource GhostButtonStyle}" Margin="3,0,3,0" Click="BtnOpenDataFolder_Click" />
-                        <Button Content="Clear Log" Style="{StaticResource GhostButtonStyle}" Foreground="#FDA4AF" Margin="6,0,0,0" Click="BtnClearLog_Click" />
+                        <Button x:Name="BtnExportJson" Content="Export JSON" Style="{StaticResource GhostButtonStyle}" Margin="0,0,6,0" Click="BtnExportJson_Click" />
+                        <Button x:Name="BtnOpenDataFolder" Content="Data Folder" Style="{StaticResource GhostButtonStyle}" Margin="3,0,3,0" Click="BtnOpenDataFolder_Click" />
+                        <Button x:Name="BtnClearLog" Content="Clear Log" Style="{StaticResource GhostButtonStyle}" Foreground="#FDA4AF" Margin="6,0,0,0" Click="BtnClearLog_Click" />
                     </UniformGrid>
 
                     <!-- Offline Guarantee & Copyright Footer -->
                     <Border Background="#1410B981" BorderBrush="#3310B981" BorderThickness="1" CornerRadius="10" Padding="12,8" Margin="0,0,0,10">
-                        <TextBlock Text="SECURITY: SysPulse has zero internet permissions, zero telemetry endpoints, and zero external dependencies. All history stays strictly on your PC."
-                                   TextWrapping="Wrap" FontSize="11.5" Foreground="#6EE7B7" />
+                        <TextBlock x:Name="TxtSettingsSecurityNote"
+                                   Text="SECURITY: SysPulse has zero internet permissions, zero telemetry endpoints, and zero external dependencies. All history stays strictly on your PC."
+                                   TextWrapping="Wrap" FontSize="11.5" Foreground="#6EE7B7" LineHeight="18" />
                     </Border>
-                    <TextBlock Text="© 2026 @AliElbakly  •  alialbaqly@gmail.com  •  SysPulse v2.5"
+                    <TextBlock Text="© 2026 @AliElbakly  •  alialbaqly@gmail.com  •  SysPulse v2.6"
+                               FlowDirection="LeftToRight"
                                FontFamily="{StaticResource FontMono}" FontSize="10.5" Foreground="#71717A" HorizontalAlignment="Center" />
                 </StackPanel>
             </Border>
         </Grid>
 
-        <!-- FLOATING TOAST NOTIFICATION (Bottom-Right) -->
+        <!-- SIMPLE QUICK GUIDE MODAL OVERLAY (شرح بسيط) -->
+        <Grid x:Name="GuideOverlay" Visibility="Collapsed" Background="#B3000000">
+            <Border Width="640" MaxHeight="790" VerticalAlignment="Center" HorizontalAlignment="Center" Background="#FF111116" BorderBrush="#FF3F3F46" BorderThickness="1" CornerRadius="18" Padding="22,20">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Header -->
+                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock x:Name="TxtGuideTitle" Text="SysPulse Quick Guide" FontSize="17.5" FontWeight="Bold" Foreground="#FFFFFF" />
+                            <TextBlock x:Name="TxtGuideSubtitle" Text="A simple overview of every panel on your dashboard" FontSize="12" Foreground="#67E8F9" Margin="0,2,0,0" />
+                        </StackPanel>
+                        <Button Content="✕" HorizontalAlignment="Right" VerticalAlignment="Top" Style="{StaticResource GhostButtonStyle}" Padding="10,4" Click="BtnCloseGuide_Click" />
+                    </Grid>
+
+                    <!-- Scrollable Simple Explanation Cards -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
+                        <StackPanel>
+                            <Border Background="#1406B6D4" BorderBrush="#3306B6D4" BorderThickness="1" CornerRadius="11" Padding="13,9" Margin="0,0,0,8">
+                                <TextBlock x:Name="TxtGuideIntro" TextWrapping="Wrap" FontSize="12.5" Foreground="#E4E4E7" LineHeight="19" />
+                            </Border>
+
+                            <Border Background="#FF18181D" BorderBrush="#FF27272A" BorderThickness="1" CornerRadius="11" Padding="13,9" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <TextBlock x:Name="TxtGuideSec1Title" FontSize="13" FontWeight="SemiBold" Foreground="#34D399" Margin="0,0,0,3" />
+                                    <TextBlock x:Name="TxtGuideSec1Body" TextWrapping="Wrap" FontSize="12" Foreground="#D4D4D8" LineHeight="18.5" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="#FF18181D" BorderBrush="#FF27272A" BorderThickness="1" CornerRadius="11" Padding="13,9" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <TextBlock x:Name="TxtGuideSec2Title" FontSize="13" FontWeight="SemiBold" Foreground="#A78BFA" Margin="0,0,0,3" />
+                                    <TextBlock x:Name="TxtGuideSec2Body" TextWrapping="Wrap" FontSize="12" Foreground="#D4D4D8" LineHeight="18.5" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="#FF18181D" BorderBrush="#FF27272A" BorderThickness="1" CornerRadius="11" Padding="13,9" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <TextBlock x:Name="TxtGuideSec3Title" FontSize="13" FontWeight="SemiBold" Foreground="#22D3EE" Margin="0,0,0,3" />
+                                    <TextBlock x:Name="TxtGuideSec3Body" TextWrapping="Wrap" FontSize="12" Foreground="#D4D4D8" LineHeight="18.5" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="#FF18181D" BorderBrush="#FF27272A" BorderThickness="1" CornerRadius="11" Padding="13,9" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <TextBlock x:Name="TxtGuideSec4Title" FontSize="13" FontWeight="SemiBold" Foreground="#FBBF24" Margin="0,0,0,3" />
+                                    <TextBlock x:Name="TxtGuideSec4Body" TextWrapping="Wrap" FontSize="12" Foreground="#D4D4D8" LineHeight="18.5" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="#1410B981" BorderBrush="#3310B981" BorderThickness="1" CornerRadius="11" Padding="13,9">
+                                <StackPanel>
+                                    <TextBlock x:Name="TxtGuideSec5Title" FontSize="13" FontWeight="SemiBold" Foreground="#6EE7B7" Margin="0,0,0,3" />
+                                    <TextBlock x:Name="TxtGuideSec5Body" TextWrapping="Wrap" FontSize="12" Foreground="#D4D4D8" LineHeight="18.5" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Close Button -->
+                    <Button x:Name="BtnGuideClose" Grid.Row="2" Content="Got it, Close Guide" Style="{StaticResource CyanButtonStyle}" HorizontalAlignment="Center" Padding="22,7" Margin="0,12,0,0" Click="BtnCloseGuide_Click" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- FLOATING TOAST NOTIFICATION -->
         <Border x:Name="ToastBanner"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Bottom"
@@ -534,7 +796,7 @@
                 IsHitTestVisible="False">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Ellipse Width="8" Height="8" Fill="#22D3EE" Margin="0,0,10,0" />
-                <TextBlock x:Name="TxtToastMessage" Text="Telemetry matrix synchronized" FontFamily="{StaticResource FontMono}" FontSize="12" Foreground="#F4F4F5" />
+                <TextBlock x:Name="TxtToastMessage" Text="Telemetry matrix synchronized" FontSize="12" Foreground="#F4F4F5" />
             </StackPanel>
         </Border>
     </Grid>

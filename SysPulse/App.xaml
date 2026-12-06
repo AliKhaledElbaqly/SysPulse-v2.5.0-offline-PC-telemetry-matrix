@@ -20,7 +20,7 @@
         <SolidColorBrush x:Key="AccentRose" Color="#F43F5E" />
         <SolidColorBrush x:Key="AccentAmber" Color="#F59E0B" />
 
-        <FontFamily x:Key="FontSans">Segoe UI, Inter, sans-serif</FontFamily>
+        <FontFamily x:Key="FontSans">Segoe UI, Tahoma, Inter, sans-serif</FontFamily>
         <FontFamily x:Key="FontMono">Cascadia Mono, Consolas, JetBrains Mono, Courier New</FontFamily>
 
         <!-- Bento Card Style -->

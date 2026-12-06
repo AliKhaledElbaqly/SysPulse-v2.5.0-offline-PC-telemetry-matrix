@@ -2,6 +2,7 @@
 // SysPulse // PC Telemetry Matrix — Native Win32 & Event Log P/Invoke Layer
 
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -157,4 +158,260 @@ internal static class NativeMethods
     public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
     public const int SW_RESTORE = 9;
+
+    // --- Per-Process Network Sockets (iphlpapi.dll) & Process I/O Counters (kernel32.dll) — Zero Admin, Zero NuGet ---
+    private const int AF_INET = 2;
+    private const int AF_INET6 = 23;
+    private const int TCP_TABLE_OWNER_PID_ALL = 5;
+    private const int UDP_TABLE_OWNER_PID = 1;
+    private const uint MIB_TCP_STATE_ESTAB = 5;
+
+    [DllImport("iphlpapi.dll", SetLastError = true)]
+    private static extern uint GetExtendedTcpTable(
+        IntPtr pTcpTable,
+        ref int pdwSize,
+        bool bOrder,
+        int ulAf,
+        int tableClass,
+        uint reserved);
+
+    [DllImport("iphlpapi.dll", SetLastError = true)]
+    private static extern uint GetExtendedUdpTable(
+        IntPtr pUdpTable,
+        ref int pdwSize,
+        bool bOrder,
+        int ulAf,
+        int tableClass,
+        uint reserved);
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct IO_COUNTERS
+    {
+        public ulong ReadOperationCount;
+        public ulong WriteOperationCount;
+        public ulong OtherOperationCount;
+        public ulong ReadTransferCount;
+        public ulong WriteTransferCount;
+        public ulong OtherTransferCount;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetProcessIoCounters(IntPtr hProcess, out IO_COUNTERS lpIoCounters);
+
+    public readonly record struct PidSocketStats(int EstablishedTcpCount, int ActiveUdpCount);
+
+    public static bool TryGetProcessIoCounters(int pid, out IO_COUNTERS counters)
+    {
+        counters = default;
+        if (pid <= 4) return false;
+        IntPtr handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+        if (handle == IntPtr.Zero) return false;
+        try
+        {
+            return GetProcessIoCounters(handle, out counters);
+        }
+        catch
+        {
+            return false;
+        }
+        finally
+        {
+            CloseHandle(handle);
+        }
+    }
+
+    public static Dictionary<int, PidSocketStats> GetActiveNetworkSocketsByPid()
+    {
+        var tcpCounts = new Dictionary<int, int>();
+        var udpCounts = new Dictionary<int, int>();
+
+        ReadTcpV4(tcpCounts);
+        ReadTcpV6(tcpCounts);
+        ReadUdpV4(udpCounts);
+        ReadUdpV6(udpCounts);
+
+        var result = new Dictionary<int, PidSocketStats>();
+        foreach (var kv in tcpCounts)
+        {
+            udpCounts.TryGetValue(kv.Key, out int udp);
+            result[kv.Key] = new PidSocketStats(kv.Value, udp);
+        }
+        foreach (var kv in udpCounts)
+        {
+            if (!result.ContainsKey(kv.Key))
+            {
+                result[kv.Key] = new PidSocketStats(0, kv.Value);
+            }
+        }
+        return result;
+    }
+
+    private static void ReadTcpV4(Dictionary<int, int> counts)
+    {
+        int size = 0;
+        GetExtendedTcpTable(IntPtr.Zero, ref size, false, AF_INET, TCP_TABLE_OWNER_PID_ALL, 0);
+        if (size <= 4) return;
+
+        IntPtr buffer = Marshal.AllocHGlobal(size);
+        try
+        {
+            if (GetExtendedTcpTable(buffer, ref size, false, AF_INET, TCP_TABLE_OWNER_PID_ALL, 0) != 0)
+                return;
+
+            int numEntries = Marshal.ReadInt32(buffer);
+            IntPtr rowPtr = IntPtr.Add(buffer, 4);
+            const int rowSize = 24;
+
+            for (int i = 0; i < numEntries; i++)
+            {
+                uint state = (uint)Marshal.ReadInt32(rowPtr, 0);
+                uint remoteAddr = (uint)Marshal.ReadInt32(rowPtr, 12);
+                int pid = Marshal.ReadInt32(rowPtr, 20);
+
+                // Count active remote connections (exclude loopback 127.x.x.x and unspecified 0.0.0.0)
+                if (state == MIB_TCP_STATE_ESTAB && pid > 0 && remoteAddr != 0 && (remoteAddr & 0xFF) != 127)
+                {
+                    counts[pid] = counts.TryGetValue(pid, out int c) ? c + 1 : 1;
+                }
+
+                rowPtr = IntPtr.Add(rowPtr, rowSize);
+            }
+        }
+        catch { }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    private static void ReadTcpV6(Dictionary<int, int> counts)
+    {
+        int size = 0;
+        GetExtendedTcpTable(IntPtr.Zero, ref size, false, AF_INET6, TCP_TABLE_OWNER_PID_ALL, 0);
+        if (size <= 4) return;
+
+        IntPtr buffer = Marshal.AllocHGlobal(size);
+        try
+        {
+            if (GetExtendedTcpTable(buffer, ref size, false, AF_INET6, TCP_TABLE_OWNER_PID_ALL, 0) != 0)
+                return;
+
+            int numEntries = Marshal.ReadInt32(buffer);
+            IntPtr rowPtr = IntPtr.Add(buffer, 4);
+            const int rowSize = 56;
+            byte[] remoteAddr = new byte[16];
+
+            for (int i = 0; i < numEntries; i++)
+            {
+                uint state = (uint)Marshal.ReadInt32(rowPtr, 48);
+                int pid = Marshal.ReadInt32(rowPtr, 52);
+
+                if (state == MIB_TCP_STATE_ESTAB && pid > 0)
+                {
+                    Marshal.Copy(IntPtr.Add(rowPtr, 24), remoteAddr, 0, 16);
+                    if (!IsIpv6LoopbackOrZero(remoteAddr))
+                    {
+                        counts[pid] = counts.TryGetValue(pid, out int c) ? c + 1 : 1;
+                    }
+                }
+
+                rowPtr = IntPtr.Add(rowPtr, rowSize);
+            }
+        }
+        catch { }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    private static void ReadUdpV4(Dictionary<int, int> counts)
+    {
+        int size = 0;
+        GetExtendedUdpTable(IntPtr.Zero, ref size, false, AF_INET, UDP_TABLE_OWNER_PID, 0);
+        if (size <= 4) return;
+
+        IntPtr buffer = Marshal.AllocHGlobal(size);
+        try
+        {
+            if (GetExtendedUdpTable(buffer, ref size, false, AF_INET, UDP_TABLE_OWNER_PID, 0) != 0)
+                return;
+
+            int numEntries = Marshal.ReadInt32(buffer);
+            IntPtr rowPtr = IntPtr.Add(buffer, 4);
+            const int rowSize = 12;
+
+            for (int i = 0; i < numEntries; i++)
+            {
+                uint localAddr = (uint)Marshal.ReadInt32(rowPtr, 0);
+                int pid = Marshal.ReadInt32(rowPtr, 8);
+                if (pid > 4 && (localAddr & 0xFF) != 127)
+                {
+                    counts[pid] = counts.TryGetValue(pid, out int c) ? c + 1 : 1;
+                }
+                rowPtr = IntPtr.Add(rowPtr, rowSize);
+            }
+        }
+        catch { }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    private static void ReadUdpV6(Dictionary<int, int> counts)
+    {
+        int size = 0;
+        GetExtendedUdpTable(IntPtr.Zero, ref size, false, AF_INET6, UDP_TABLE_OWNER_PID, 0);
+        if (size <= 4) return;
+
+        IntPtr buffer = Marshal.AllocHGlobal(size);
+        try
+        {
+            if (GetExtendedUdpTable(buffer, ref size, false, AF_INET6, UDP_TABLE_OWNER_PID, 0) != 0)
+                return;
+
+            int numEntries = Marshal.ReadInt32(buffer);
+            IntPtr rowPtr = IntPtr.Add(buffer, 4);
+            const int rowSize = 28;
+            byte[] localAddr = new byte[16];
+
+            for (int i = 0; i < numEntries; i++)
+            {
+                int pid = Marshal.ReadInt32(rowPtr, 24);
+                if (pid > 4)
+                {
+                    Marshal.Copy(rowPtr, localAddr, 0, 16);
+                    if (!IsIpv6Loopback(localAddr))
+                    {
+                        counts[pid] = counts.TryGetValue(pid, out int c) ? c + 1 : 1;
+                    }
+                }
+                rowPtr = IntPtr.Add(rowPtr, rowSize);
+            }
+        }
+        catch { }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    private static bool IsIpv6LoopbackOrZero(byte[] addr)
+    {
+        for (int i = 0; i < 15; i++)
+        {
+            if (addr[i] != 0) return false;
+        }
+        return addr[15] == 0 || addr[15] == 1;
+    }
+
+    private static bool IsIpv6Loopback(byte[] addr)
+    {
+        for (int i = 0; i < 15; i++)
+        {
+            if (addr[i] != 0) return false;
+        }
+        return addr[15] == 1;
+    }
 }

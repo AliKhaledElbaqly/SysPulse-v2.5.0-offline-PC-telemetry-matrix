@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SysPulse // PC Telemetry Matrix — 100% Offline Windows Desktop App</title>
-    <meta name="description" content="SysPulse is a 100% offline native Windows .NET 8 WPF PC telemetry matrix tracking boot/shutdown history, live uptime, last 5 games, last 3 network sessions, active browser, and 500 chronological activity logs." />
+    <meta name="description" content="SysPulse v2.6 is a 100% offline, bilingual Arabic & English native Windows .NET 8 WPF PC telemetry matrix featuring 24h/7d/Month network usage charts, top internet apps & games, 100% Kernel ETW monitoring, permanent Excel CSV audit logs, boot/shutdown history, active browser, and 500 activity logs." />
     <meta name="author" content="@AliElbakly (alialbaqly@gmail.com)" />
     <meta property="og:title" content="SysPulse // PC Telemetry Matrix" />
     <meta property="og:description" content="100% Offline Native Windows PC Telemetry Desktop Program — Zero NuGet Dependencies, Zero Outbound Network Access." />
@@ -875,11 +875,13 @@
         <section class="hero">
             <div class="container">
                 <div class="hero-eyebrow">
-                    <strong>v2.5.0 RELEASE</strong>
+                    <strong>v2.6.0 RELEASE</strong>
+                    <span>•</span>
+                    <span>Arabic RTL + English</span>
+                    <span>•</span>
+                    <span>Kernel ETW + CSV Audit</span>
                     <span>•</span>
                     <span>Native .NET 8 WPF</span>
-                    <span>•</span>
-                    <span>Windows 10 &amp; 11</span>
                 </div>
 
                 <h1>
@@ -888,13 +890,14 @@
                 </h1>
 
                 <p class="hero-sub">
-                    <strong>SysPulse</strong> turns your Windows machine's local Event Logs, NIC counters, running games, active browser, and 500-event activity history into a fast, native Obsidian Bento desktop program — with <strong>zero outbound internet access</strong>.
+                    <strong>SysPulse</strong> turns your Windows machine's local Event Logs, NIC counters, 24h / 7-Day / Month usage charts, top internet apps &amp; games, Kernel ETW byte tracking, permanent CSV audit logs, active browser, and 500-event timeline into a fast bilingual (Arabic &amp; English) desktop command center — with <strong>zero outbound internet access</strong>.
                 </p>
 
                 <div class="hero-ctas">
                     <a href="#inside" class="btn btn-primary">Explore Inside the App</a>
                     <a href="#quickstart" class="btn btn-ghost">Offline Build Guide</a>
-                    <a href="README.md" class="btn btn-ghost">Read Documentation</a>
+                    <a href="README.ar.md" class="btn btn-ghost">الدليل بالعربية (Arabic)</a>
+                    <a href="README.md" class="btn btn-ghost">English Docs</a>
                 </div>
 
                 <div class="metrics-strip" aria-label="Key technical highlights">
@@ -920,11 +923,11 @@
                 <div class="app-frame">
                     <div class="app-frame-bar">
                         <div class="window-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-                        <span>SysPulse.exe — Real Native WPF Render (1340×1220)</span>
-                        <span>OFFLINE LOCAL</span>
+                        <span>SysPulse.exe v2.6 — Real Native WPF Render (1340×1730)</span>
+                        <span>OFFLINE LOCAL • AR / EN</span>
                     </div>
                     <div class="zoomable-wrap" role="button" tabindex="0" aria-label="Zoom full SysPulse dashboard screenshot" onclick="openLightbox(0)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLightbox(0);}">
-                        <img src="docs/images/dashboard-overview.png" width="1340" height="1220" decoding="async" alt="SysPulse PC Telemetry Matrix full desktop interface showing Boot/Shutdown, Active Session Uptime, Last 5 Games, Last 3 Network Sessions, Active Browser, and Extended Activity Log" />
+                        <img src="docs/images/dashboard-overview.png" width="1340" height="1730" decoding="async" alt="SysPulse v2.6 PC Telemetry Matrix full desktop interface showing Boot/Shutdown, Active Session Uptime, Last 5 Games, Last 3 Network Sessions, 24h/7d/Month Usage Chart, Top Internet Apps, Active Browser, and Extended Activity Log" />
                         <span class="zoom-hint">Click to zoom screenshot</span>
                     </div>
                 </div>
@@ -942,8 +945,8 @@
 
                 <div class="tour-tabs" role="tablist" aria-label="Application screenshots">
                     <button class="tour-tab" role="tab" aria-selected="true" data-slide="0" onclick="selectSlide(0)">01 • Full Matrix Overview</button>
-                    <button class="tour-tab" role="tab" aria-selected="false" data-slide="1" onclick="selectSlide(1)">02 • Games &amp; Network Sessions</button>
-                    <button class="tour-tab" role="tab" aria-selected="false" data-slide="2" onclick="selectSlide(2)">03 • Browser &amp; 500-Log Stream</button>
+                    <button class="tour-tab" role="tab" aria-selected="false" data-slide="1" onclick="selectSlide(1)">02 • 24h / 7d / Month &amp; Top Apps</button>
+                    <button class="tour-tab" role="tab" aria-selected="false" data-slide="2" onclick="selectSlide(2)">03 • Arabic RTL &amp; Quick Guide</button>
                     <button class="tour-tab" role="tab" aria-selected="false" data-slide="3" onclick="selectSlide(3)">04 • Settings &amp; Offline Tools</button>
                 </div>
 
@@ -972,12 +975,12 @@
                         <span>01 • Full Matrix Overview</span>
                     </button>
                     <button type="button" class="thumb-card" data-thumb="1" onclick="selectSlide(1)">
-                        <img src="docs/images/games-network-focus.png" alt="Games and Network Telemetry thumbnail" loading="lazy" decoding="async" />
-                        <span>02 • Games &amp; Network</span>
+                        <img src="docs/images/network-analytics-focus.png" alt="24h 7d Month Network Analytics and Top Internet Apps thumbnail" loading="lazy" decoding="async" />
+                        <span>02 • 24h/7d/Month &amp; Top Apps</span>
                     </button>
                     <button type="button" class="thumb-card" data-thumb="2" onclick="selectSlide(2)">
-                        <img src="docs/images/browser-activity-focus.png" alt="Browser and 500-Log Stream thumbnail" loading="lazy" decoding="async" />
-                        <span>03 • Browser &amp; 500 Logs</span>
+                        <img src="docs/images/network-analytics-focus-ar.png" alt="Clean Arabic RTL Network Analytics thumbnail" loading="lazy" decoding="async" />
+                        <span>03 • Arabic RTL Interface</span>
                     </button>
                     <button type="button" class="thumb-card" data-thumb="3" onclick="selectSlide(3)">
                         <img src="docs/images/settings-modal.png" alt="Settings and Offline Tools modal thumbnail" loading="lazy" decoding="async" />
@@ -1025,11 +1028,12 @@
                         <div class="card-icon ic-cyan" aria-hidden="true">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16V4M7 4L3 8M7 4l4 4M17 8v12M17 20l-4-4M17 20l4-4"></path></svg>
                         </div>
-                        <h3>3-Session Network Telemetry</h3>
-                        <p>Identifies your physical Ethernet or Wi-Fi adapter, tracks read-only local IPv4 + IPv6 Download/Upload totals and peak Mbps, and compares your last 3 Windows login sessions.</p>
+                        <h3>24h / 7d / Month &amp; Top Internet Apps</h3>
+                        <p>Visual stacked bar charts for the last 24 hours, 7 days, and 30 days alongside ranked top apps, games, and streaming consumers — powered by optional <strong>100% Kernel-Exact ETW</strong> and permanent Excel-ready <strong>CSV Audit Logs</strong>.</p>
                         <div class="tag-row">
-                            <span class="mini-tag">IPv4 + IPv6</span>
-                            <span class="mini-tag">Peak Mbps</span>
+                            <span class="mini-tag">Kernel ETW</span>
+                            <span class="mini-tag">24h / 7d / 30d</span>
+                            <span class="mini-tag">CSV Audit Logs</span>
                         </div>
                     </article>
 
@@ -1061,9 +1065,10 @@
                         <div class="card-icon ic-rose" aria-hidden="true">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
                         </div>
-                        <h3>System Tray &amp; Auto-Start</h3>
-                        <p>Single-instance mutex prevents duplicate windows. Minimizes smoothly to the Windows System Tray with optional silent <code>--minimized</code> startup on Windows login.</p>
+                        <h3>Bilingual Arabic (RTL) &amp; Silent Tray</h3>
+                        <p>Switch instantly between clean Modern Standard Arabic (RTL) and English (LTR) with a built-in Quick Guide. Minimizes smoothly to the Windows System Tray with optional <code>--minimized</code> startup.</p>
                         <div class="tag-row">
+                            <span class="mini-tag">Arabic RTL / EN</span>
                             <span class="mini-tag">System Tray</span>
                             <span class="mini-tag">HKCU Run</span>
                         </div>
@@ -1115,18 +1120,18 @@
                 <div class="code-grid">
                     <div class="code-card">
                         <div class="code-card-head">
-                            <h3>1. Launch Compiled Program</h3>
+                            <h3>1. Launch Unified Standalone App</h3>
                             <button type="button" class="copy-btn" onclick="copyCode('cmd-run')">Copy</button>
                         </div>
-                        <pre id="cmd-run">.\SysPulse\bin\Release\net8.0-windows\SysPulse.exe</pre>
+                        <pre id="cmd-run">.\SysPulse-App\SysPulse.exe</pre>
                     </div>
 
                     <div class="code-card">
                         <div class="code-card-head">
-                            <h3>2. Build 100% Offline from Source</h3>
+                            <h3>2. Publish 100% Offline to SysPulse-App</h3>
                             <button type="button" class="copy-btn" onclick="copyCode('cmd-build')">Copy</button>
                         </div>
-                        <pre id="cmd-build">dotnet build ".\SysPulse\SysPulse.csproj" -c Release -p:RestoreConfigFile=".\SysPulse\NuGet.Config"</pre>
+                        <pre id="cmd-build">dotnet publish ".\SysPulse\SysPulse.csproj" -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -p:RestoreConfigFile=".\SysPulse\NuGet.Config" -o ".\SysPulse-App"</pre>
                     </div>
                 </div>
             </div>
@@ -1143,7 +1148,7 @@
                         <rect x="9" y="9" width="6" height="6"></rect>
                     </svg>
                 </span>
-                <span>SysPulse // PC Telemetry Matrix <span style="color: var(--text-muted); font-weight: 400;">v2.5.0</span></span>
+                <span>SysPulse // PC Telemetry Matrix <span style="color: var(--text-muted); font-weight: 400;">v2.6.0</span></span>
             </div>
 
             <div class="footer-copy">
@@ -1174,44 +1179,44 @@
         const slides = [
             {
                 src: "docs/images/dashboard-overview.png",
-                alt: "SysPulse full desktop dashboard showing Boot/Shutdown, Live Uptime, Last 5 Games, Last 3 Network Sessions, Active Browser, and Extended Activity Log",
-                title: "Full Obsidian Bento Matrix",
-                desc: "A single-glance workstation overview combining power lifecycle telemetry, gaming history, multi-session network metrics, browser diagnostics, and live activity logs.",
+                alt: "SysPulse v2.6 full desktop dashboard showing Boot/Shutdown, Live Uptime, Last 5 Games, Last 3 Network Sessions, 24h/7d/Month Usage Chart, Top Internet Apps, Active Browser, and Extended Activity Log",
+                title: "Full Obsidian Bento Matrix (v2.6)",
+                desc: "A single-glance workstation overview combining power lifecycle telemetry, gaming history, multi-session network metrics, 24h/7d/Month visual charts, top internet apps, browser diagnostics, and live activity logs.",
                 bullets: [
                     "Native dark title bar & frozen brush rendering for zero-stutter performance.",
-                    "One-click Refresh Matrix flashes all bento cards and resyncs Windows Event Logs.",
-                    "Live ticking uptime clock and real keyboard/mouse idle timer."
+                    "One-click live toggle between clean Modern Standard Arabic (RTL) and English (LTR).",
+                    "Live ticking uptime clock, real keyboard/mouse idle timer, and built-in Quick Guide."
                 ]
             },
             {
-                src: "docs/images/games-network-focus.png",
-                alt: "Last 5 Games Executed widget and Network Telemetry across Last 3 Login Sessions",
-                title: "Last 5 Games & 3-Session Network Telemetry",
-                desc: "Automatically detects games from Steam, Epic, Riot, Battle.net, and Xbox while comparing cumulative Download/Upload GB and peak Mbps across your last three Windows login sessions.",
+                src: "docs/images/network-analytics-focus.png",
+                alt: "24h 7d Month Network Usage Analytics stacked bar chart and Top Internet Apps, Games & Streaming with 100% Kernel Exact badge and CSV Audit Log button",
+                title: "24h / 7d / Month Usage Charts & Top Internet Apps",
+                desc: "Visualize Download and Upload history across 24 Hours, 7 Days, or 30 Days while ranking top consumers like Google Chrome, Streaming, Fortnite, and Steam — with 100% Kernel-Exact ETW tracking and permanent CSV audit logs.",
                 bullets: [
-                    "Highlights actively running games with a live emerald RUNNING badge.",
-                    "Add any standalone game .exe in seconds using '+ Track Game'.",
-                    "Proportional cyan/violet stacked bars track combined IPv4 + IPv6 adapter traffic."
+                    "Built-in Windows Kernel-Network ETW (TCP + UDP, IPv4 + IPv6) with one-click elevation.",
+                    "Permanent Excel-ready internet_apps_audit.csv & internet_daily_report.csv logs.",
+                    "Automatic NET_SURGE alerts in the activity timeline when an app downloads heavily."
                 ]
             },
             {
-                src: "docs/images/browser-activity-focus.png",
-                alt: "Last Active Browser diagnostics and Extended 500-Event Activity Log with category filters",
-                title: "Active Browser & Extended 500-Log Stream",
-                desc: "Inspect your active browser's RAM, PID, version, and foreground title alongside a deep searchable timeline storing up to 500 chronological PC events locally.",
+                src: "docs/images/network-analytics-focus-ar.png",
+                alt: "SysPulse Arabic RTL Network Usage Analytics and Top Internet Apps interface",
+                title: "Clean Modern Standard Arabic (RTL) Interface",
+                desc: "Every card, chart tooltip, category pill, system tray item, and built-in Quick Guide is crafted in clear, natural Modern Standard Arabic with zero RTL/LTR or number formatting conflicts.",
                 bullets: [
-                    "Filter history instantly by ALL, WINDOW, PROC, POWER, or SYSTEM.",
-                    "Smart timeline diffing keeps your scroll position steady while new events stream in.",
-                    "Persists locally with automatic .bak backup recovery across restarts."
+                    "Full RTL mirroring while preserving crisp left-to-right numbers, PIDs, and chronological charts.",
+                    "Built-in Quick Guide modal (شرح بسيط) explains every panel in plain Arabic & English.",
+                    "Switching languages never alters stored telemetry.json schemas or breaks search filters."
                 ]
             },
             {
                 src: "docs/images/settings-modal.png",
-                alt: "SysPulse Settings modal with Start with Windows, Minimize to Tray, Custom Game registration, and Offline Security Guarantee",
-                title: "Settings, Custom Game Tracker & Offline Tools",
-                desc: "Control startup behavior, minimize-to-tray background monitoring, custom game tracking, and local JSON snapshot exports without leaving the app.",
+                alt: "SysPulse Settings modal with Language Switcher, Start with Windows, Minimize to Tray, Custom Game registration, and Offline Security Guarantee",
+                title: "Settings, Language Switcher & Offline Tools",
+                desc: "Switch languages, control silent Windows startup, minimize-to-tray monitoring, custom game .exe tracking, and local JSON snapshot exports without leaving the app.",
                 bullets: [
-                    "Toggle silent Windows login startup (--minimized) via HKCU Run registry.",
+                    "Toggle Arabic (الفصحى المبسّطة) or English instantly with zero restart required.",
                     "Browse for any local .exe to register custom titles into the live game tracker.",
                     "One-click local JSON export and direct access to %LocalAppData%\\SysPulse."
                 ]

@@ -14,11 +14,14 @@
 SysPulse-App/
 publish/
 
-# SysPulse Local User Telemetry & QA Test Reports (never commit personal PC data)
+# SysPulse Local User Telemetry, CSV Audit Logs & QA Test Reports (never commit personal PC data)
 telemetry.json
 telemetry.json.bak
 telemetry.json.tmp
 syspulse_export_*.json
+UsageLogs/
+internet_apps_audit.csv
+internet_daily_report.csv
 Data/
 qa_*.txt
 selftest_report.txt

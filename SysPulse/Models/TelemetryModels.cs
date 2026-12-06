@@ -22,7 +22,11 @@ public sealed class TelemetrySnapshot
     public List<GameRecord> LastGames { get; set; } = new();
 
     public string ActiveAdapterName { get; set; } = "Detecting adapter...";
+    public bool IsKernelNetworkExact { get; set; }
     public List<NetworkSessionRecord> NetworkSessions { get; set; } = new();
+    public NetworkRangeSummary Network24h { get; set; } = new();
+    public NetworkRangeSummary Network7d { get; set; } = new();
+    public NetworkRangeSummary Network30d { get; set; } = new();
 
     public BrowserInfo LastBrowser { get; set; } = new();
     public List<ActivityEventRecord> Activities { get; set; } = new();
@@ -87,6 +91,46 @@ public sealed class NetworkSessionRecord
     public bool IsCurrent { get; set; }
 }
 
+public sealed class NetworkAppUsageEntry
+{
+    public string AppKey { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+    public string Category { get; set; } = "APP"; // BROWSER, GAME, STREAMING, APP, SYSTEM
+    public long DownloadBytes { get; set; }
+    public long UploadBytes { get; set; }
+    public string AccentStart { get; set; } = "#06B6D4";
+    public string AccentEnd { get; set; } = "#3B82F6";
+}
+
+public sealed class NetworkBucketRecord
+{
+    public string BucketKey { get; set; } = "";
+    public DateTime BucketStartUtc { get; set; }
+    public long DownloadBytes { get; set; }
+    public long UploadBytes { get; set; }
+    public double PeakMbps { get; set; }
+    public List<NetworkAppUsageEntry> Apps { get; set; } = new();
+}
+
+public sealed class NetworkChartPoint
+{
+    public DateTime BucketStartLocal { get; set; }
+    public bool IsHourly { get; set; }
+    public long DownloadBytes { get; set; }
+    public long UploadBytes { get; set; }
+    public double PeakMbps { get; set; }
+}
+
+public sealed class NetworkRangeSummary
+{
+    public string RangeKey { get; set; } = "24H"; // 24H, 7D, 30D
+    public long TotalDownloadBytes { get; set; }
+    public long TotalUploadBytes { get; set; }
+    public double PeakMbps { get; set; }
+    public List<NetworkChartPoint> Points { get; set; } = new();
+    public List<NetworkAppUsageEntry> TopApps { get; set; } = new();
+}
+
 public sealed class BrowserInfo
 {
     public string Name { get; set; } = "No Browser Detected";
@@ -120,6 +164,7 @@ public sealed class AppSettings
     public bool StartWithWindows { get; set; } = false;
     public bool MinimizeToTrayOnClose { get; set; } = true;
     public int MaxActivityHistory { get; set; } = 500;
+    public string Language { get; set; } = "ar";
 }
 
 public sealed class PersistedState
@@ -130,6 +175,8 @@ public sealed class PersistedState
     public List<GameRecord> Games { get; set; } = new();
     public List<CustomGameDefinition> CustomGames { get; set; } = new();
     public List<NetworkSessionRecord> NetworkSessions { get; set; } = new();
+    public List<NetworkBucketRecord> NetworkHourlyBuckets { get; set; } = new();
+    public List<NetworkBucketRecord> NetworkDailyBuckets { get; set; } = new();
     public BrowserInfo? LastKnownBrowser { get; set; }
     public List<ActivityEventRecord> Activities { get; set; } = new();
 }

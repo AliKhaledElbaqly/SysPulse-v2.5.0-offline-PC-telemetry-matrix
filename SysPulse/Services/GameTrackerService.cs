@@ -109,6 +109,12 @@ public sealed class GameTrackerService
         }
     }
 
+    public string? TryResolveGameTitle(string processName)
+    {
+        if (string.IsNullOrWhiteSpace(processName)) return null;
+        return _processToGame.TryGetValue(processName, out var def) ? def.Title : null;
+    }
+
     public void InitializeDiscovery(PersistedState state)
     {
         // Register user's custom games

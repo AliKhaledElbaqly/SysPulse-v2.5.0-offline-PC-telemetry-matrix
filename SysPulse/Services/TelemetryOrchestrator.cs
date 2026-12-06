@@ -19,6 +19,7 @@ public sealed class TelemetryOrchestrator : IDisposable
     private readonly NetworkTelemetryService _networkService = new();
     private readonly GameTrackerService _gameService = new();
     private readonly BrowserTrackerService _browserService = new();
+    private UsageAuditLogger? _usageAuditLogger;
 
     private PersistedState _state = new();
     private BootInfo _cachedBoot = new();
@@ -37,12 +38,17 @@ public sealed class TelemetryOrchestrator : IDisposable
     public event Action<TelemetrySnapshot>? SnapshotUpdated;
 
     public string DataDirectory => _storage.DataDirectory;
+    public string UsageLogsDirectory => _usageAuditLogger?.LogsDirectory ?? System.IO.Path.Combine(_storage.DataDirectory, "UsageLogs");
+    public string AppsAuditCsvPath => _usageAuditLogger?.AppsAuditFilePath ?? System.IO.Path.Combine(UsageLogsDirectory, "internet_apps_audit.csv");
+    public bool IsKernelNetworkExact => _networkService.IsKernelExactActive;
 
     public void Initialize()
     {
         lock (_lock)
         {
             _state = _storage.Load();
+            _state.Settings.Language = LocalizationService.NormalizeLanguage(_state.Settings.Language);
+            LocalizationService.CurrentLanguage = _state.Settings.Language;
             _state.Settings.StartWithWindows = StartupManager.IsEnabled();
             _cachedOsBadge = _powerService.GetOsBadge();
             _bootTimeUtc = _powerService.GetSystemBootTimeUtc();
@@ -52,6 +58,8 @@ public sealed class TelemetryOrchestrator : IDisposable
             _cachedShutdown = ApplyLocalShutdownFallback(shutdown, _cachedBoot.BootTime);
 
             _gameService.InitializeDiscovery(_state);
+            _usageAuditLogger = new UsageAuditLogger(_storage.DataDirectory);
+            _networkService.StartKernelMonitorIfAvailable();
 
             // Seed extended activity log with recent real Windows System events (deduplicated by ID)
             SeedSystemEventsInternal(40);
@@ -86,8 +94,20 @@ public sealed class TelemetryOrchestrator : IDisposable
             {
                 StartWithWindows = StartupManager.IsEnabled(),
                 MinimizeToTrayOnClose = _state.Settings.MinimizeToTrayOnClose,
-                MaxActivityHistory = _state.Settings.MaxActivityHistory
+                MaxActivityHistory = _state.Settings.MaxActivityHistory,
+                Language = LocalizationService.NormalizeLanguage(_state.Settings.Language)
             };
+        }
+    }
+
+    public void UpdateLanguage(string language)
+    {
+        string normalized = LocalizationService.NormalizeLanguage(language);
+        LocalizationService.CurrentLanguage = normalized;
+        lock (_lock)
+        {
+            _state.Settings.Language = normalized;
+            _storage.Save(_state);
         }
     }
 
@@ -153,6 +173,16 @@ public sealed class TelemetryOrchestrator : IDisposable
         return _storage.ExportSnapshotJson(snap);
     }
 
+    public void FlushAuditLogsNow()
+    {
+        lock (_lock)
+        {
+            string todayKey = DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            var todayBucket = _state.NetworkDailyBuckets.FirstOrDefault(b => b.BucketKey == todayKey);
+            _usageAuditLogger?.FlushAll(todayBucket, _networkService.IsKernelExactActive, "MANUAL_FLUSH");
+        }
+    }
+
     public TelemetrySnapshot ForceRefresh(bool rescanEventLog = true)
     {
         lock (_lock)
@@ -204,8 +234,25 @@ public sealed class TelemetryOrchestrator : IDisposable
             TrackForegroundWindowSwitch(procs, fgPid, fgTitle);
             TrackVisibleDesktopApps(procs);
 
-            // Network telemetry
-            _networkService.SampleAndUpdate(_state, _bootTimeUtc);
+            // Network telemetry (sessions + 24h/7d/30d buckets + Kernel ETW exact or smart fallback + CSV audit logs)
+            var netSample = _networkService.SampleAndUpdate(
+                _state,
+                _bootTimeUtc,
+                procs,
+                fgPid,
+                fgTitle,
+                _gameService.TryResolveGameTitle);
+
+            if (_usageAuditLogger != null)
+            {
+                var surgeAlerts = _usageAuditLogger.RecordTick(
+                    netSample.AppDeltas,
+                    netSample.TodayBucket,
+                    netSample.CurrentMbps,
+                    netSample.IsKernelExact);
+                foreach (var alert in surgeAlerts)
+                    AddActivityInternal(alert);
+            }
 
             // Game tracking
             var gameEvents = _gameService.SampleRunningGames(_state, procs);
@@ -227,6 +274,9 @@ public sealed class TelemetryOrchestrator : IDisposable
 
             var (topGames, weeklyGaming) = _gameService.GetSummary(_state);
             var netSessions = _networkService.GetLastThreeSessions(_state);
+            var net24h = _networkService.BuildRangeSummary(_state, "24H");
+            var net7d = _networkService.BuildRangeSummary(_state, "7D");
+            var net30d = _networkService.BuildRangeSummary(_state, "30D");
 
             return new TelemetrySnapshot
             {
@@ -271,6 +321,7 @@ public sealed class TelemetryOrchestrator : IDisposable
                     IconKind = g.IconKind
                 }).ToList(),
                 ActiveAdapterName = _networkService.ActiveAdapterName,
+                IsKernelNetworkExact = _networkService.IsKernelExactActive,
                 NetworkSessions = netSessions.Select(s => new NetworkSessionRecord
                 {
                     SessionId = s.SessionId,
@@ -283,6 +334,9 @@ public sealed class TelemetryOrchestrator : IDisposable
                     PeakMbps = s.PeakMbps,
                     IsCurrent = s.IsCurrent
                 }).ToList(),
+                Network24h = net24h,
+                Network7d = net7d,
+                Network30d = net30d,
                 LastBrowser = browserInfo,
                 Activities = _state.Activities.ToList(),
                 TotalStoredActivities = _state.Activities.Count
@@ -538,6 +592,9 @@ public sealed class TelemetryOrchestrator : IDisposable
                 Badge = "SYS_OFF",
                 Category = "POWER"
             });
+            string todayKey = DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            var todayBucket = _state.NetworkDailyBuckets.FirstOrDefault(b => b.BucketKey == todayKey);
+            _usageAuditLogger?.FlushAll(todayBucket, _networkService.IsKernelExactActive, "WINDOWS_SHUTDOWN");
             _storage.Save(_state);
         }
     }
@@ -554,7 +611,11 @@ public sealed class TelemetryOrchestrator : IDisposable
         _pollTimer?.Dispose();
         lock (_lock)
         {
+            string todayKey = DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            var todayBucket = _state.NetworkDailyBuckets.FirstOrDefault(b => b.BucketKey == todayKey);
+            _usageAuditLogger?.FlushAll(todayBucket, _networkService.IsKernelExactActive, "APP_EXIT");
             _storage.Save(_state);
         }
+        _networkService.Dispose();
     }
 }

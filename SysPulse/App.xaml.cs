@@ -23,7 +23,11 @@ public partial class App : System.Windows.Application
     private TelemetryOrchestrator? _orchestrator;
     private MainWindow? _mainWindow;
     private Forms.NotifyIcon? _trayIcon;
+    private Forms.ContextMenuStrip? _trayMenu;
+    private Forms.ToolStripMenuItem? _openMenuItem;
+    private Forms.ToolStripMenuItem? _refreshMenuItem;
     private Forms.ToolStripMenuItem? _startupMenuItem;
+    private Forms.ToolStripMenuItem? _exitMenuItem;
     private bool _isExiting;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -44,8 +48,25 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        _singleInstanceMutex = new Mutex(true, MutexName, out bool createdNew);
-        if (!createdNew)
+        bool isTakeover = e.Args.Any(a => a.Equals("--takeover", StringComparison.OrdinalIgnoreCase));
+        bool acquired = false;
+        int attempts = isTakeover ? 25 : 1;
+
+        for (int i = 0; i < attempts; i++)
+        {
+            _singleInstanceMutex = new Mutex(true, MutexName, out bool createdNew);
+            if (createdNew)
+            {
+                acquired = true;
+                break;
+            }
+            _singleInstanceMutex.Dispose();
+            _singleInstanceMutex = null;
+            if (isTakeover)
+                Thread.Sleep(200);
+        }
+
+        if (!acquired)
         {
             // Signal the running instance to bring its window to the front
             try
@@ -78,7 +99,7 @@ public partial class App : System.Windows.Application
         }
         else
         {
-            _trayIcon?.ShowBalloonTip(2500, "SysPulse // Matrix", "Running silently offline in system tray.", Forms.ToolTipIcon.Info);
+            _trayIcon?.ShowBalloonTip(2500, "SysPulse", LocalizationService.Get("TraySilentStart"), Forms.ToolTipIcon.Info);
         }
     }
 
@@ -106,26 +127,36 @@ public partial class App : System.Windows.Application
         Icon? icon = null;
         try
         {
-            string icoPath = Path.Combine(AppContext.BaseDirectory, "Assets", "syspulse.ico");
-            if (File.Exists(icoPath))
-                icon = new Icon(icoPath);
+            var res = GetResourceStream(new Uri("pack://application:,,,/Assets/syspulse.ico"));
+            if (res?.Stream != null)
+            {
+                icon = new Icon(res.Stream);
+            }
+            else
+            {
+                string icoPath = Path.Combine(AppContext.BaseDirectory, "Assets", "syspulse.ico");
+                if (File.Exists(icoPath))
+                    icon = new Icon(icoPath);
+            }
         }
         catch { }
 
         icon ??= SystemIcons.Application;
 
-        var menu = new Forms.ContextMenuStrip();
-        menu.BackColor = Color.FromArgb(17, 17, 21);
-        menu.ForeColor = Color.FromArgb(244, 244, 245);
+        _trayMenu = new Forms.ContextMenuStrip
+        {
+            BackColor = Color.FromArgb(17, 17, 21),
+            ForeColor = Color.FromArgb(244, 244, 245)
+        };
 
-        var openItem = new Forms.ToolStripMenuItem("Open SysPulse Matrix");
-        openItem.Font = new Font(openItem.Font, System.Drawing.FontStyle.Bold);
-        openItem.Click += (_, _) => Dispatcher.Invoke(ShowMainWindow);
+        _openMenuItem = new Forms.ToolStripMenuItem(LocalizationService.Get("TrayOpen"));
+        _openMenuItem.Font = new Font(_openMenuItem.Font, System.Drawing.FontStyle.Bold);
+        _openMenuItem.Click += (_, _) => Dispatcher.Invoke(ShowMainWindow);
 
-        var refreshItem = new Forms.ToolStripMenuItem("Refresh Matrix Now");
-        refreshItem.Click += (_, _) => Dispatcher.Invoke(() => _mainWindow?.TriggerRefreshFromExternal());
+        _refreshMenuItem = new Forms.ToolStripMenuItem(LocalizationService.Get("TrayRefresh"));
+        _refreshMenuItem.Click += (_, _) => Dispatcher.Invoke(() => _mainWindow?.TriggerRefreshFromExternal());
 
-        _startupMenuItem = new Forms.ToolStripMenuItem("Start with Windows")
+        _startupMenuItem = new Forms.ToolStripMenuItem(LocalizationService.Get("TrayStartWin"))
         {
             CheckOnClick = true,
             Checked = StartupManager.IsEnabled()
@@ -138,25 +169,36 @@ public partial class App : System.Windows.Application
             Dispatcher.Invoke(() => _mainWindow?.SyncSettingsUi());
         };
 
-        var exitItem = new Forms.ToolStripMenuItem("Exit SysPulse");
-        exitItem.Click += (_, _) => Dispatcher.Invoke(ExitApplication);
+        _exitMenuItem = new Forms.ToolStripMenuItem(LocalizationService.Get("TrayExit"));
+        _exitMenuItem.Click += (_, _) => Dispatcher.Invoke(ExitApplication);
 
-        menu.Items.Add(openItem);
-        menu.Items.Add(refreshItem);
-        menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add(_startupMenuItem);
-        menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add(exitItem);
+        _trayMenu.Items.Add(_openMenuItem);
+        _trayMenu.Items.Add(_refreshMenuItem);
+        _trayMenu.Items.Add(new Forms.ToolStripSeparator());
+        _trayMenu.Items.Add(_startupMenuItem);
+        _trayMenu.Items.Add(new Forms.ToolStripSeparator());
+        _trayMenu.Items.Add(_exitMenuItem);
 
         _trayIcon = new Forms.NotifyIcon
         {
             Icon = icon,
             Text = "SysPulse // PC Telemetry Matrix — © @AliElbakly",
-            ContextMenuStrip = menu,
+            ContextMenuStrip = _trayMenu,
             Visible = true
         };
 
+        UpdateTrayLanguage();
         _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(ShowMainWindow);
+    }
+
+    public void UpdateTrayLanguage()
+    {
+        if (_trayMenu == null) return;
+        _trayMenu.RightToLeft = LocalizationService.IsArabic ? Forms.RightToLeft.Yes : Forms.RightToLeft.No;
+        if (_openMenuItem != null) _openMenuItem.Text = LocalizationService.Get("TrayOpen");
+        if (_refreshMenuItem != null) _refreshMenuItem.Text = LocalizationService.Get("TrayRefresh");
+        if (_startupMenuItem != null) _startupMenuItem.Text = LocalizationService.Get("TrayStartWin");
+        if (_exitMenuItem != null) _exitMenuItem.Text = LocalizationService.Get("TrayExit");
     }
 
     public void SyncTrayStartupCheckbox(bool enabled)
@@ -183,6 +225,31 @@ public partial class App : System.Windows.Application
     public void ShowTrayNotification(string title, string message)
     {
         _trayIcon?.ShowBalloonTip(2000, title, message, Forms.ToolTipIcon.None);
+    }
+
+    public bool TryRestartAsAdministrator()
+    {
+        try
+        {
+            string? exePath = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(exePath)) return false;
+
+            var psi = new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = exePath,
+                Arguments = "--takeover",
+                UseShellExecute = true,
+                Verb = "runas"
+            };
+
+            System.Diagnostics.Process.Start(psi);
+            ExitApplication();
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public void ExitApplication()
@@ -239,11 +306,19 @@ public partial class App : System.Windows.Application
             $"BOOT: {snap.Boot.DisplayTime} | {snap.Boot.RelativeTime} | {snap.Boot.DateText} | {snap.Boot.Badge}",
             $"SHUTDOWN: {snap.Shutdown.DisplayTime} | {snap.Shutdown.OffDurationText} | {snap.Shutdown.DateText} | {snap.Shutdown.Badge} | Clean={snap.Shutdown.IsClean}",
             $"UPTIME: {snap.SessionUptime} | IDLE: {snap.IdleDuration}",
-            $"ADAPTER: {snap.ActiveAdapterName} | SESSIONS: {snap.NetworkSessions.Count}",
+            $"ADAPTER: {snap.ActiveAdapterName} | KERNEL_EXACT={snap.IsKernelNetworkExact} | SESSIONS: {snap.NetworkSessions.Count}",
+            $"USAGE_LOGS_DIR: {orch.UsageLogsDirectory}",
+            $"APPS_AUDIT_CSV_EXISTS: {File.Exists(orch.AppsAuditCsvPath)}",
+            $"NET_24H: DL={snap.Network24h.TotalDownloadBytes} UL={snap.Network24h.TotalUploadBytes} APPS={snap.Network24h.TopApps.Count}",
+            $"NET_7D: DL={snap.Network7d.TotalDownloadBytes} UL={snap.Network7d.TotalUploadBytes} APPS={snap.Network7d.TopApps.Count}",
+            $"NET_30D: DL={snap.Network30d.TotalDownloadBytes} UL={snap.Network30d.TotalUploadBytes} APPS={snap.Network30d.TopApps.Count}",
             $"BROWSER: {snap.LastBrowser.Name} | {snap.LastBrowser.Version} | Procs={snap.LastBrowser.ProcessCount} | RAM={snap.LastBrowser.WorkingSetBytes / 1048576.0:0.0} MB | PID={snap.LastBrowser.MainPid} | Running={snap.LastBrowser.IsRunning}",
             $"GAMES: {snap.LastGames.Count} ({snap.TotalGamingWeekLabel})",
             $"ACTIVITIES_STORED: {snap.TotalStoredActivities}"
         };
+
+        foreach (var app in snap.Network24h.TopApps.Take(5))
+            lines.Add($"  TOP_APP_24H: {app.DisplayName} [{app.Category}] DL={app.DownloadBytes} UL={app.UploadBytes}");
 
         foreach (var g in snap.LastGames)
             lines.Add($"  GAME: {g.Title} [{g.Platform}] Last={g.LastPlayedUtc.ToLocalTime():yyyy-MM-dd HH:mm}");
@@ -257,20 +332,29 @@ public partial class App : System.Windows.Application
     private static void CaptureShowcaseScreenshots(string[] args)
     {
         string outDir = Path.Combine(AppContext.BaseDirectory, "screenshots");
+        string lang = "en";
         for (int i = 0; i < args.Length - 1; i++)
         {
             if (args[i].Equals("--out-dir", StringComparison.OrdinalIgnoreCase))
                 outDir = args[i + 1];
+            else if (args[i].Equals("--lang", StringComparison.OrdinalIgnoreCase))
+                lang = args[i + 1];
         }
         Directory.CreateDirectory(outDir);
 
+        LocalizationService.CurrentLanguage = lang;
+
         using var orch = new TelemetryOrchestrator();
         var win = new MainWindow(orch);
+        win.ApplyLanguage(lang, save: false, showToast: false);
         var demo = BuildShowcaseSnapshot();
 
-        // 1. Full Dashboard Overview (complete Bento Grid + all 3 Network Sessions + Copyright Footer)
-        win.RenderShowcaseSnapshot(demo, showSettingsModal: false);
-        RenderElementToPng(win, 1340, 1220, Path.Combine(outDir, "dashboard-overview.png"));
+        // 1. Full Dashboard Overview (complete Bento Grid + all 3 Network Sessions + Row 3 Analytics & Top Apps + Footer)
+        win.RenderShowcaseSnapshot(demo, showSettingsModal: false, showGuideModal: false);
+        RenderElementToPng(win, 1340, 1730, Path.Combine(outDir, "dashboard-overview.png"));
+
+        // 2. Cropped Row 3 Network Analytics (24h/7d/Month Chart + Top Internet Apps)
+        CropPng(Path.Combine(outDir, "dashboard-overview.png"), Path.Combine(outDir, "network-analytics-focus.png"), 12, 1140, 1316, 540);
 
         // 2. Cropped Left Column (Full Last 5 Games + Full Last 3 Network Sessions)
         CropPng(Path.Combine(outDir, "dashboard-overview.png"), Path.Combine(outDir, "games-network-focus.png"), 12, 245, 768, 925);
@@ -279,8 +363,12 @@ public partial class App : System.Windows.Application
         CropPng(Path.Combine(outDir, "dashboard-overview.png"), Path.Combine(outDir, "browser-activity-focus.png"), 774, 245, 554, 925);
 
         // 4. Settings & Offline Tools Modal (clean 16:10 framing)
-        win.RenderShowcaseSnapshot(demo, showSettingsModal: true);
+        win.RenderShowcaseSnapshot(demo, showSettingsModal: true, showGuideModal: false);
         RenderElementToPng(win, 1340, 900, Path.Combine(outDir, "settings-modal.png"));
+
+        // 5. Simple Quick Guide Modal
+        win.RenderShowcaseSnapshot(demo, showSettingsModal: false, showGuideModal: true);
+        RenderElementToPng(win, 1340, 900, Path.Combine(outDir, "guide-modal.png"));
 
         win.AllowClose = true;
     }
@@ -343,6 +431,7 @@ public partial class App : System.Windows.Application
             IdleDuration = TimeSpan.FromMinutes(2),
             TotalGamingWeekLabel = "14.2h this week",
             ActiveAdapterName = "Realtek Gaming 2.5GbE Family Controller",
+            IsKernelNetworkExact = true,
             LastGames = new System.Collections.Generic.List<Models.GameRecord>
             {
                 new() { Id = "g1", Title = "Cyberpunk 2077", Platform = "Steam", LastPlayedUtc = nowUtc, LastSessionSeconds = 8100, IsCurrentlyRunning = true, AccentStart = "#FACC15", AccentEnd = "#D97706" },
@@ -357,6 +446,9 @@ public partial class App : System.Windows.Application
                 new() { SessionId = "s2", StartedUtc = nowUtc.AddDays(-1).AddHours(-7), LastUpdatedUtc = nowUtc.AddDays(-1), DownloadBytes = (long)(42.71 * 1024 * 1024 * 1024), UploadBytes = (long)(5.84 * 1024 * 1024 * 1024), PeakMbps = 810.2, IsCurrent = false },
                 new() { SessionId = "s3", StartedUtc = nowUtc.AddDays(-2).AddHours(-5), LastUpdatedUtc = nowUtc.AddDays(-2), DownloadBytes = (long)(11.24 * 1024 * 1024 * 1024), UploadBytes = (long)(1.43 * 1024 * 1024 * 1024), PeakMbps = 495.8, IsCurrent = false }
             },
+            Network24h = BuildShowcaseNetwork24h(),
+            Network7d = BuildShowcaseNetworkDays(7),
+            Network30d = BuildShowcaseNetworkDays(30),
             LastBrowser = new Models.BrowserInfo
             {
                 Name = "Brave Browser",
@@ -385,6 +477,95 @@ public partial class App : System.Windows.Application
                 new() { Id = "a6", TimestampUtc = nowUtc.AddHours(-2), Title = "Workstation Unlocked", Detail = "User AliElbakly authenticated session", Badge = "AUTH_OK", Category = "POWER" },
                 new() { Id = "a7", TimestampUtc = nowUtc.AddHours(-4), Title = "Power Status Changed", Detail = "AC adapter / High Performance plan active", Badge = "PWR_PLAN", Category = "POWER" },
                 new() { Id = "a8", TimestampUtc = nowUtc.AddHours(-8), Title = "Windows Kernel Booted", Detail = "OS startup initialized (Microsoft-Windows-Kernel-General)", Badge = "SYS_BOOT", Category = "POWER" }
+            }
+        };
+    }
+
+    private static Models.NetworkRangeSummary BuildShowcaseNetwork24h()
+    {
+        const double GB = 1024.0 * 1024.0 * 1024.0;
+        DateTime curHour = new DateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, DateTime.Now.Hour, 0, 0);
+        double[] dlPattern = { 0.4, 0.2, 0.1, 0.05, 0.04, 0.08, 0.15, 0.6, 1.4, 2.2, 1.8, 0.9, 1.6, 2.8, 3.6, 2.1, 1.3, 1.9, 2.5, 3.1, 2.4, 1.7, 1.2, 1.9 };
+        double[] ulPattern = { 0.08, 0.04, 0.02, 0.01, 0.01, 0.02, 0.03, 0.12, 0.22, 0.35, 0.28, 0.15, 0.25, 0.48, 0.62, 0.34, 0.22, 0.31, 0.42, 0.55, 0.38, 0.28, 0.19, 0.30 };
+
+        var pts = new System.Collections.Generic.List<Models.NetworkChartPoint>();
+        long totalDl = 0, totalUl = 0;
+        for (int i = 0; i < 24; i++)
+        {
+            long dl = (long)(dlPattern[i] * GB);
+            long ul = (long)(ulPattern[i] * GB);
+            totalDl += dl;
+            totalUl += ul;
+            pts.Add(new Models.NetworkChartPoint
+            {
+                BucketStartLocal = curHour.AddHours(-(23 - i)),
+                IsHourly = true,
+                DownloadBytes = dl,
+                UploadBytes = ul,
+                PeakMbps = 180 + (i % 7) * 68
+            });
+        }
+
+        return new Models.NetworkRangeSummary
+        {
+            RangeKey = "24H",
+            TotalDownloadBytes = totalDl,
+            TotalUploadBytes = totalUl,
+            PeakMbps = 642.4,
+            Points = pts,
+            TopApps = new System.Collections.Generic.List<Models.NetworkAppUsageEntry>
+            {
+                new() { AppKey = "browser:chrome", DisplayName = "Google Chrome", Category = "BROWSER", DownloadBytes = (long)(10.8 * GB), UploadBytes = (long)(1.4 * GB), AccentStart = "#3B82F6", AccentEnd = "#06B6D4" },
+                new() { AppKey = "streaming", DisplayName = "Streaming", Category = "STREAMING", DownloadBytes = (long)(8.9 * GB), UploadBytes = (long)(1.2 * GB), AccentStart = "#EC4899", AccentEnd = "#F43F5E" },
+                new() { AppKey = "game:fortnite", DisplayName = "Fortnite", Category = "GAME", DownloadBytes = (long)(6.4 * GB), UploadBytes = (long)(0.95 * GB), AccentStart = "#8B5CF6", AccentEnd = "#EC4899" },
+                new() { AppKey = "launcher:steam", DisplayName = "Steam", Category = "GAME", DownloadBytes = (long)(4.5 * GB), UploadBytes = (long)(0.42 * GB), AccentStart = "#38BDF8", AccentEnd = "#2563EB" },
+                new() { AppKey = "app:discord", DisplayName = "Discord", Category = "APP", DownloadBytes = (long)(1.9 * GB), UploadBytes = (long)(1.15 * GB), AccentStart = "#6366F1", AccentEnd = "#8B5CF6" },
+                new() { AppKey = "system:windows", DisplayName = "Windows System", Category = "SYSTEM", DownloadBytes = (long)(1.4 * GB), UploadBytes = (long)(0.45 * GB), AccentStart = "#64748B", AccentEnd = "#475569" }
+            }
+        };
+    }
+
+    private static Models.NetworkRangeSummary BuildShowcaseNetworkDays(int days)
+    {
+        const double GB = 1024.0 * 1024.0 * 1024.0;
+        DateTime today = DateTime.Today;
+        var pts = new System.Collections.Generic.List<Models.NetworkChartPoint>();
+        long totalDl = 0, totalUl = 0;
+
+        for (int i = 0; i < days; i++)
+        {
+            double dlGb = 12.0 + ((i * 7 + 5) % 26) * 1.15;
+            double ulGb = dlGb * 0.16;
+            long dl = (long)(dlGb * GB);
+            long ul = (long)(ulGb * GB);
+            totalDl += dl;
+            totalUl += ul;
+            pts.Add(new Models.NetworkChartPoint
+            {
+                BucketStartLocal = today.AddDays(-(days - 1 - i)),
+                IsHourly = false,
+                DownloadBytes = dl,
+                UploadBytes = ul,
+                PeakMbps = 420 + (i % 5) * 90
+            });
+        }
+
+        double mult = days == 7 ? 5.2 : 21.5;
+        return new Models.NetworkRangeSummary
+        {
+            RangeKey = days == 7 ? "7D" : "30D",
+            TotalDownloadBytes = totalDl,
+            TotalUploadBytes = totalUl,
+            PeakMbps = 810.2,
+            Points = pts,
+            TopApps = new System.Collections.Generic.List<Models.NetworkAppUsageEntry>
+            {
+                new() { AppKey = "browser:chrome", DisplayName = "Google Chrome", Category = "BROWSER", DownloadBytes = (long)(10.8 * mult * GB), UploadBytes = (long)(1.4 * mult * GB), AccentStart = "#3B82F6", AccentEnd = "#06B6D4" },
+                new() { AppKey = "streaming", DisplayName = "Streaming", Category = "STREAMING", DownloadBytes = (long)(8.9 * mult * GB), UploadBytes = (long)(1.2 * mult * GB), AccentStart = "#EC4899", AccentEnd = "#F43F5E" },
+                new() { AppKey = "game:fortnite", DisplayName = "Fortnite", Category = "GAME", DownloadBytes = (long)(6.4 * mult * GB), UploadBytes = (long)(0.95 * mult * GB), AccentStart = "#8B5CF6", AccentEnd = "#EC4899" },
+                new() { AppKey = "launcher:steam", DisplayName = "Steam", Category = "GAME", DownloadBytes = (long)(4.5 * mult * GB), UploadBytes = (long)(0.42 * mult * GB), AccentStart = "#38BDF8", AccentEnd = "#2563EB" },
+                new() { AppKey = "app:discord", DisplayName = "Discord", Category = "APP", DownloadBytes = (long)(1.9 * mult * GB), UploadBytes = (long)(1.15 * mult * GB), AccentStart = "#6366F1", AccentEnd = "#8B5CF6" },
+                new() { AppKey = "system:windows", DisplayName = "Windows System", Category = "SYSTEM", DownloadBytes = (long)(1.4 * mult * GB), UploadBytes = (long)(0.45 * mult * GB), AccentStart = "#64748B", AccentEnd = "#475569" }
             }
         };
     }

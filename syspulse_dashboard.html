@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SysPulse // PC Telemetry Matrix</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#09090b',
+                        surface: '#111115',
+                        surfaceHover: '#18181f',
+                        borderSubtle: 'rgba(39, 39, 42, 0.8)',
+                        accentCyan: '#06b6d4',
+                        accentViolet: '#8b5cf6',
+                        accentEmerald: '#10b981',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(6, 182, 212, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(139, 92, 246, 0.05) 0%, transparent 40%);
+            min-height: 100vh;
+        }
+
+        /* Subtle glassmorphism card styling */
+        .bento-card {
+            background: rgba(17, 17, 21, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(39, 39, 42, 0.85);
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .bento-card:hover {
+            border-color: rgba(63, 63, 70, 0.95);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Custom thin scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09090b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f46;
+        }
+
+        /* Matrix refresh pulse animation */
+        @keyframes matrixFlash {
+            0% { border-color: rgba(6, 182, 212, 0.9); box-shadow: 0 0 20px rgba(6, 182, 212, 0.2); }
+            100% { border-color: rgba(39, 39, 42, 0.85); box-shadow: none; }
+        }
+        .matrix-updated {
+            animation: matrixFlash 0.8s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200 pb-12">
+
+    <!-- Toast Notification Container (No alert() used) -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+        
+        <!-- Top Utility Bar / Header -->
+        <header class="bento-card rounded-2xl p-4 sm:px-6 sm:py-4 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <!-- Left: Branding & Host Info -->
+            <div class="flex items-center gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shadow-inner">
+                    <i data-lucide="cpu" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">SysPulse <span class="text-zinc-500 font-normal">//</span> <span class="text-cyan-400 font-mono text-base sm:text-lg">MATRIX</span></h1>
+                        <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono font-medium bg-zinc-800/90 text-zinc-400 border border-zinc-700/60">
+                            WIN11-PRO • v2.4.1
+                        </span>
+                    </div>
+                    <p class="text-xs text-zinc-400 flex items-center gap-2 mt-0.5">
+                        <span>HOST: <strong class="text-zinc-200 font-mono">DESKTOP-R9X7950</strong></span>
+                        <span class="text-zinc-600">•</span>
+                        <span id="last-sync-label" class="font-mono text-zinc-400">Synced just now</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right: Live Status & Refresh Matrix Button -->
+            <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+                <!-- Live Status Badge -->
+                <div class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-zinc-900/90 border border-zinc-800">
+                    <span class="relative flex h-2.5 w-2.5">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                    </span>
+                    <div class="text-xs">
+                        <span class="text-emerald-400 font-medium">System Online</span>
+                        <span class="text-zinc-600 mx-1.5">|</span>
+                        <span class="text-zinc-400 font-mono" id="header-uptime">UP 08:06:14</span>
+                    </div>
+                </div>
+
+                <!-- Refresh Matrix Interactive Button -->
+                <button id="refresh-matrix-btn" onclick="refreshMatrix()" class="group relative inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 hover:border-cyan-400 font-medium text-sm transition-all active:scale-95 cursor-pointer shadow-lg shadow-cyan-950/20">
+                    <i id="refresh-icon" data-lucide="refresh-cw" class="w-4 h-4 transition-transform duration-500"></i>
+                    <span>Refresh Matrix</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Row 1: Power & Session Lifecycle (Last PC Open & Close + Current Session) -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 mb-6">
+            <!-- Card 1: Last PC Open / Boot -->
+            <div class="bento-card rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-bl-full pointer-events-none"></div>
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                        <i data-lucide="power" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        Last PC Open (Boot)
+                    </span>
+                    <span id="boot-type-badge" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        Cold Boot • 11.4s
+                    </span>
+                </div>
+                <div>
+                    <div id="last-boot-time" class="text-2xl sm:text-3xl font-bold font-mono text-white tracking-tight">
+                        Today, 09:14 AM
+                    </div>
+                    <div class="flex items-center justify-between mt-2 text-xs text-zinc-400">
+                        <span id="last-boot-relative" class="text-emerald-400/90 font-medium">8 hrs 06 mins ago</span>
+                        <span id="last-boot-date" class="font-mono text-zinc-500">2026-12-06</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2: Last PC Close / Shutdown -->
+            <div class="bento-card rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-24 h-24 bg-rose-500/5 rounded-bl-full pointer-events-none"></div>
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                        <i data-lucide="power-off" class="w-3.5 h-3.5 text-rose-400"></i>
+                        Last PC Close (Shutdown)
+                    </span>
+                    <span id="shutdown-status-badge" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-zinc-800 text-zinc-300 border border-zinc-700">
+                        Clean ACPI S5
+                    </span>
+                </div>
+                <div>
+                    <div id="last-shutdown-time" class="text-2xl sm:text-3xl font-bold font-mono text-white tracking-tight">
+                        Yesterday, 11:48 PM
+                    </div>
+                    <div class="flex items-center justify-between mt-2 text-xs text-zinc-400">
+                        <span id="last-shutdown-duration" class="text-zinc-300">Off duration: 9h 26m</span>
+                        <span id="last-shutdown-date" class="font-mono text-zinc-500">2026-12-05</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Active Session Live Timer -->
+            <div class="bento-card rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-24 h-24 bg-cyan-500/5 rounded-bl-full pointer-events-none"></div>
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                        <i data-lucide="timer" class="w-3.5 h-3.5 text-cyan-400"></i>
+                        Active Session Uptime
+                    </span>
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span> LIVE
+                    </span>
+                </div>
+                <div>
+                    <div id="live-session-clock" class="text-2xl sm:text-3xl font-bold font-mono text-cyan-300 tracking-tight">
+                        08h 06m 14s
+                    </div>
+                    <div class="flex items-center justify-between mt-2 text-xs text-zinc-400">
+                        <span>Idle time: <strong id="session-idle-time" class="text-zinc-200 font-mono">18m</strong></span>
+                        <span>User: <strong class="text-zinc-200 font-mono">Admin</strong></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Row 2: Main Bento Grid (2 Columns on Desktop) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+            
+            <!-- Left Column (7 cols): Last 5 Games Played + Internet Usage in Last 3 Login Sessions -->
+            <div class="lg:col-span-7 flex flex-col gap-5 sm:gap-6">
+                
+                <!-- Widget: Last 5 Games Played -->
+                <div class="bento-card rounded-2xl p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <div class="p-2 rounded-lg bg-violet-500/10 border border-violet-500/20 text-violet-400">
+                                <i data-lucide="gamepad-2" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-semibold text-white">Last 5 Games Executed</h2>
+                                <p class="text-xs text-zinc-400">Detected via DirectX / Vulkan process hooks</p>
+                            </div>
+                        </div>
+                        <span id="total-gaming-week" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300">
+                            14.2h this week
+                        </span>
+                    </div>
+
+                    <!-- Games List Container -->
+                    <div id="games-list" class="space-y-2.5">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+
+                <!-- Widget: Internet Usage in Last 3 Login Sessions -->
+                <div class="bento-card rounded-2xl p-5 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                        <div class="flex items-center gap-2.5">
+                            <div class="p-2 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
+                                <i data-lucide="arrow-up-down" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-semibold text-white">Network Telemetry (Last 3 Login Sessions)</h2>
+                                <p class="text-xs text-zinc-400">Adapter: Intel Wi-Fi 7 BE200 320MHz</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs font-mono">
+                            <span class="flex items-center gap-1.5 text-cyan-400">
+                                <span class="w-2 h-2 rounded-full bg-cyan-400"></span> Download
+                            </span>
+                            <span class="flex items-center gap-1.5 text-violet-400">
+                                <span class="w-2 h-2 rounded-full bg-violet-400"></span> Upload
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Visual Session Comparison Cards -->
+                    <div id="network-sessions-list" class="space-y-3.5">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Column (5 cols): Last Active Browser + Last Activity on PC (Event Timeline) -->
+            <div class="lg:col-span-5 flex flex-col gap-5 sm:gap-6">
+                
+                <!-- Widget: Last Active Browser -->
+                <div class="bento-card rounded-2xl p-5 sm:p-6 relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                            <i data-lucide="globe" class="w-3.5 h-3.5 text-amber-400"></i>
+                            Last Active Browser
+                        </span>
+                        <span id="browser-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                            Foreground • Active
+                        </span>
+                    </div>
+
+                    <div id="browser-widget-content" class="flex items-start gap-4">
+                        <!-- Populated via JS -->
+                    </div>
+
+                    <!-- Browser Telemetry Metrics Grid -->
+                    <div id="browser-metrics-grid" class="grid grid-cols-3 gap-2.5 mt-4 pt-4 border-t border-zinc-800/80">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+
+                <!-- Widget: Last Activity on PC (Chronological Timeline) -->
+                <div class="bento-card rounded-2xl p-5 sm:p-6 flex-1 flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <div class="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+                                <i data-lucide="activity" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-semibold text-white">Last Activity on PC</h2>
+                                <p class="text-xs text-zinc-400">Real-time kernel & user event log</p>
+                            </div>
+                        </div>
+                        <span class="text-[11px] font-mono text-zinc-500">LIVE STREAM</span>
+                    </div>
+
+                    <!-- Timeline Feed -->
+                    <div id="activity-timeline" class="relative pl-4 border-l border-zinc-800 space-y-4 my-1 flex-1">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Copyright Footer -->
+        <footer class="mt-8 pt-4 border-t border-zinc-800/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-mono text-zinc-500">
+            <span>SysPulse // PC Telemetry Matrix</span>
+            <span>&copy; 2026 <strong class="text-zinc-300">@AliElbakly</strong> &bull; <a href="mailto:alialbaqly@gmail.com" class="hover:text-cyan-400 transition-colors">alialbaqly@gmail.com</a></span>
+        </footer>
+    </div>
+
+    <script>
+        // --- Telemetry Matrix Snapshots (Allows user to click "Refresh Matrix" and inspect realistic updates) ---
+        const matrixSnapshots = [
+            {
+                boot: {
+                    time: "Today, 09:14 AM",
+                    relative: "8 hrs 06 mins ago",
+                    date: "2026-12-06",
+                    badge: "Cold Boot • 11.4s"
+                },
+                shutdown: {
+                    time: "Yesterday, 11:48 PM",
+                    duration: "Off duration: 9h 26m",
+                    date: "2026-12-05",
+                    badge: "Clean ACPI S5",
+                    isClean: true
+                },
+                sessionSeconds: 29174, // 08h 06m 14s
+                idleTime: "18m",
+                totalGamingWeek: "14.2h this week",
+                browser: {
+                    name: "Brave Browser",
+                    version: "v1.73.91 (Chromium 131)",
+                    lastActive: "2 mins ago",
+                    domain: "github.com/trending",
+                    tabs: "14 Tabs",
+                    ram: "1.42 GB",
+                    pid: "PID 8412",
+                    status: "Foreground • Active",
+                    color: "from-orange-500 to-amber-500",
+                    iconSvg: `<svg viewBox="0 0 24 24" class="w-7 h-7 fill-white" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L4 5.5v6.2c0 5.1 3.4 9.8 8 11.3 4.6-1.5 8-6.2 8-11.3V5.5L12 2zm0 4.2l3.8 2.1-.9 3.7 1.4 2.4-4.3 3.4-4.3-3.4 1.4-2.4-.9-3.7L12 6.2z"/></svg>`
+                },
+                games: [
+                    { title: "Cyberpunk 2077", platform: "Steam", lastPlayed: "Today, 02:30 PM", duration: "2h 15m", color: "from-yellow-400 to-amber-600", tagColor: "text-sky-400 bg-sky-500/10 border-sky-500/20", icon: "zap" },
+                    { title: "Counter-Strike 2", platform: "Steam", lastPlayed: "Yesterday, 09:40 PM", duration: "1h 48m", color: "from-orange-500 to-red-600", tagColor: "text-sky-400 bg-sky-500/10 border-sky-500/20", icon: "crosshair" },
+                    { title: "Elden Ring", platform: "Steam", lastPlayed: "Dec 04, 08:15 PM", duration: "3h 10m", color: "from-amber-300 to-yellow-700", tagColor: "text-sky-400 bg-sky-500/10 border-sky-500/20", icon: "sword" },
+                    { title: "Valorant", platform: "Riot Client", lastPlayed: "Dec 03, 10:05 PM", duration: "1h 22m", color: "from-rose-500 to-red-700", tagColor: "text-rose-400 bg-rose-500/10 border-rose-500/20", icon: "target" },
+                    { title: "Forza Horizon 5", platform: "Xbox App", lastPlayed: "Dec 01, 06:50 PM", duration: "54m", color: "from-pink-500 to-purple-600", tagColor: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20", icon: "gauge" }
+                ],
+                networkSessions: [
+                    { label: "Session #1 (Current)", timeframe: "Today, 09:14 AM – Now", downloadGB: 18.4, uploadGB: 2.1, peakMbps: "642 Mbps", isCurrent: true },
+                    { label: "Session #2 (Previous)", timeframe: "Dec 05, 04:10 PM – 11:48 PM", downloadGB: 42.7, uploadGB: 5.8, peakMbps: "810 Mbps", isCurrent: false },
+                    { label: "Session #3", timeframe: "Dec 04, 06:00 PM – 11:15 PM", downloadGB: 11.2, uploadGB: 1.4, peakMbps: "495 Mbps", isCurrent: false }
+                ],
+                activities: [
+                    { title: "Brave Browser focused", detail: "Active tab switched to github.com", time: "17:18:42", badge: "WINDOW", badgeColor: "text-cyan-400 bg-cyan-500/10 border-cyan-500/20" },
+                    { title: "File Modified in Projects", detail: "telemetry_schema.json saved (4.2 KB)", time: "17:12:09", badge: "FS_WRITE", badgeColor: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20" },
+                    { title: "USB HID Device Connected", detail: "Logitech G Pro X Superlight (Wireless)", time: "16:45:31", badge: "USB_PNP", badgeColor: "text-amber-400 bg-amber-500/10 border-amber-500/20" },
+                    { title: "Process Terminated", detail: "Cyberpunk2077.exe exited (Code 0)", time: "16:45:02", badge: "PROC_EXIT", badgeColor: "text-violet-400 bg-violet-500/10 border-violet-500/20" },
+                    { title: "Workstation Unlocked", detail: "Windows Hello Facial Auth verified", time: "14:28:15", badge: "AUTH_OK", badgeColor: "text-zinc-300 bg-zinc-800 border-zinc-700" }
+                ]
+            },
+            {
+                boot: {
+                    time: "Today, 07:42 AM",
+                    relative: "9 hrs 38 mins ago",
+                    date: "2026-12-06",
+                    badge: "Fast Startup • 8.9s"
+                },
+                shutdown: {
+                    time: "Yesterday, 10:15 PM",
+                    duration: "Off duration: 9h 27m",
+                    date: "2026-12-05",
+                    badge: "Clean ACPI S5",
+                    isClean: true
+                },
+                sessionSeconds: 34692, // 09h 38m 12s
+                idleTime: "34m",
+                totalGamingWeek: "16.8h this week",
+                browser: {
+                    name: "Google Chrome",
+                    version: "v131.0.6778.109 (64-bit)",
+                    lastActive: "Just now",
+                    domain: "figma.com/file/SysPulse-UI",
+                    tabs: "22 Tabs",
+                    ram: "2.18 GB",
+                    pid: "PID 11204",
+                    status: "Foreground • Active",
+                    color: "from-blue-500 to-cyan-500",
+                    iconSvg: `<svg viewBox="0 0 24 24" class="w-7 h-7 fill-white" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="4"/><path d="M12 2a10 10 0 0 0-8.66 5l4.33 7.5A5 5 0 0 1 12 7h8.66A10 10 0 0 0 12 2zm0 20a10 10 0 0 0 8.66-5l-4.33-7.5A5 5 0 0 1 12 17H3.34A10 10 0 0 0 12 22z" opacity="0.85"/></svg>`
+                },
+                games: [
+                    { title: "Helldivers 2", platform: "Steam", lastPlayed: "Today, 03:55 PM", duration: "1h 52m", color: "from-yellow-500 to-stone-700", tagColor: "text-sky-400 bg-sky-500/10 border-sky-500/20", icon: "shield" },
+                    { title: "Apex Legends", platform: "EA App", lastPlayed: "Yesterday, 08:20 PM", duration: "2h 05m", color: "from-red-500 to-rose-700", tagColor: "text-orange-400 bg-orange-500/10 border-orange-500/20", icon: "flame" },
+                    { title: "Baldur's Gate 3", platform: "GOG Galaxy", lastPlayed: "Dec 04, 09:10 PM", duration: "4h 12m", color: "from-purple-500 to-indigo-700", tagColor: "text-purple-400 bg-purple-500/10 border-purple-500/20", icon: "sparkles" },
+                    { title: "Rocket League", platform: "Epic Games", lastPlayed: "Dec 03, 07:30 PM", duration: "1h 15m", color: "from-blue-400 to-indigo-600", tagColor: "text-zinc-300 bg-zinc-700/40 border-zinc-600/40", icon: "trophy" },
+                    { title: "Overwatch 2", platform: "Battle.net", lastPlayed: "Dec 02, 11:00 PM", duration: "1h 40m", color: "from-amber-400 to-orange-600", tagColor: "text-blue-400 bg-blue-500/10 border-blue-500/20", icon: "crosshair" }
+                ],
+                networkSessions: [
+                    { label: "Session #1 (Current)", timeframe: "Today, 07:42 AM – Now", downloadGB: 31.6, uploadGB: 4.3, peakMbps: "790 Mbps", isCurrent: true },
+                    { label: "Session #2 (Previous)", timeframe: "Dec 05, 05:30 PM – 10:15 PM", downloadGB: 14.9, uploadGB: 1.9, peakMbps: "540 Mbps", isCurrent: false },
+                    { label: "Session #3", timeframe: "Dec 04, 07:15 PM – 11:50 PM", downloadGB: 56.2, uploadGB: 7.4, peakMbps: "915 Mbps", isCurrent: false }
+                ],
+                activities: [
+                    { title: "Google Chrome GPU Process", detail: "Hardware acceleration active (RTX 4080)", time: "17:19:50", badge: "GPU_CTX", badgeColor: "text-cyan-400 bg-cyan-500/10 border-cyan-500/20" },
+                    { title: "NVMe Snapshot Synced", detail: "C:\\Users\\Admin\\Documents indexed", time: "17:04:18", badge: "DISK_IO", badgeColor: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20" },
+                    { title: "Audio Output Switched", detail: "Focusrite Scarlett 2i2 USB Audio", time: "16:12:05", badge: "AUDIO", badgeColor: "text-amber-400 bg-amber-500/10 border-amber-500/20" },
+                    { title: "Steam Cloud Sync Complete", detail: "Helldivers 2 save state uploaded", time: "15:56:44", badge: "CLOUD", badgeColor: "text-violet-400 bg-violet-500/10 border-violet-500/20" },
+                    { title: "Firewall Rule Verified", detail: "Inbound port allowed for local dev server", time: "13:10:29", badge: "NET_SEC", badgeColor: "text-zinc-300 bg-zinc-800 border-zinc-700" }
+                ]
+            },
+            {
+                boot: {
+                    time: "Today, 11:05 AM",
+                    relative: "6 hrs 15 mins ago",
+                    date: "2026-12-06",
+                    badge: "Warm Reboot • 9.8s"
+                },
+                shutdown: {
+                    time: "Today, 11:04 AM",
+                    duration: "Off duration: 42s (Restart)",
+                    date: "2026-12-06",
+                    badge: "Windows Update",
+                    isClean: true
+                },
+                sessionSeconds: 22510, // 06h 15m 10s
+                idleTime: "09m",
+                totalGamingWeek: "11.5h this week",
+                browser: {
+                    name: "Arc Browser",
+                    version: "v1.69.0 (Windows Build)",
+                    lastActive: "1 min ago",
+                    domain: "linear.app/syspulse/board",
+                    tabs: "9 Spaces / 18 Tabs",
+                    ram: "1.65 GB",
+                    pid: "PID 6290",
+                    status: "Foreground • Active",
+                    color: "from-indigo-500 to-purple-600",
+                    iconSvg: `<svg viewBox="0 0 24 24" class="w-7 h-7 fill-white" xmlns="http://www.w3.org/2000/svg"><path d="M12 3L3 20h4.2l4.8-9.5L16.8 20H21L12 3z"/></svg>`
+                },
+                games: [
+                    { title: "Call of Duty: Black Ops 6", platform: "Battle.net", lastPlayed: "Today, 01:45 PM", duration: "1h 35m", color: "from-amber-500 to-zinc-800", tagColor: "text-blue-400 bg-blue-500/10 border-blue-500/20", icon: "crosshair" },
+                    { title: "Hades II", platform: "Steam", lastPlayed: "Yesterday, 11:10 PM", duration: "2h 10m", color: "from-emerald-400 to-teal-700", tagColor: "text-sky-400 bg-sky-500/10 border-sky-500/20", icon: "flame" },
+                    { title: "League of Legends", platform: "Riot Client", lastPlayed: "Dec 04, 09:45 PM", duration: "1h 50m", color: "from-cyan-500 to-blue-700", tagColor: "text-rose-400 bg-rose-500/10 border-rose-500/20", icon: "swords" },
+                    { title: "Starfield", platform: "Xbox App", lastPlayed: "Dec 02, 08:00 PM", duration: "2h 45m", color: "from-indigo-400 to-slate-800", tagColor: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20", icon: "orbit" },
+                    { title: "Diablo IV", platform: "Battle.net", lastPlayed: "Dec 01, 09:30 PM", duration: "1h 20m", color: "from-red-600 to-stone-900", tagColor: "text-blue-400 bg-blue-500/10 border-blue-500/20", icon: "skull" }
+                ],
+                networkSessions: [
+                    { label: "Session #1 (Current)", timeframe: "Today, 11:05 AM – Now", downloadGB: 9.8, uploadGB: 1.2, peakMbps: "580 Mbps", isCurrent: true },
+                    { label: "Session #2 (Previous)", timeframe: "Today, 08:00 AM – 11:04 AM", downloadGB: 6.4, uploadGB: 0.8, peakMbps: "430 Mbps", isCurrent: false },
+                    { label: "Session #3", timeframe: "Dec 05, 06:20 PM – 11:55 PM", downloadGB: 28.5, uploadGB: 3.6, peakMbps: "740 Mbps", isCurrent: false }
+                ],
+                activities: [
+                    { title: "Arc Browser Workspace", detail: "Switched space to 'Engineering'", time: "17:19:12", badge: "WINDOW", badgeColor: "text-cyan-400 bg-cyan-500/10 border-cyan-500/20" },
+                    { title: "Power Profile Changed", detail: "AMD Ryzen Balanced -> High Performance", time: "16:50:00", badge: "PWR_PLAN", badgeColor: "text-amber-400 bg-amber-500/10 border-amber-500/20" },
+                    { title: "Docker Desktop Engine", detail: "Container 'redis-cache' started", time: "15:22:19", badge: "SERVICE", badgeColor: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20" },
+                    { title: "Battle.net Launcher", detail: "Shader pre-caching completed", time: "13:46:11", badge: "APP_TASK", badgeColor: "text-violet-400 bg-violet-500/10 border-violet-500/20" },
+                    { title: "Windows Defender Scan", detail: "Quick telemetry check: 0 threats", time: "11:15:04", badge: "SEC_OK", badgeColor: "text-zinc-300 bg-zinc-800 border-zinc-700" }
+                ]
+            }
+        ];
+
+        let currentSnapshotIndex = 0;
+        let currentSessionSeconds = matrixSnapshots[0].sessionSeconds;
+
+        // --- Format Seconds into HHh MMm SSs & HH:MM:SS ---
+        function formatDuration(totalSecs) {
+            const hrs = Math.floor(totalSecs / 3600);
+            const mins = Math.floor((totalSecs % 3600) / 60);
+            const secs = totalSecs % 60;
+            const pad = (n) => String(n).padStart(2, '0');
+            return {
+                verbose: `${pad(hrs)}h ${pad(mins)}m ${pad(secs)}s`,
+                compact: `UP ${pad(hrs)}:${pad(mins)}:${pad(secs)}`
+            };
+        }
+
+        // --- Live Uptime Clock Tick ---
+        setInterval(() => {
+            currentSessionSeconds++;
+            const formatted = formatDuration(currentSessionSeconds);
+            document.getElementById('live-session-clock').textContent = formatted.verbose;
+            document.getElementById('header-uptime').textContent = formatted.compact;
+        }, 1000);
+
+        // --- Render Dashboard Data ---
+        function renderDashboard(snapshot) {
+            // 1. Power & Session Lifecycle
+            document.getElementById('last-boot-time').textContent = snapshot.boot.time;
+            document.getElementById('last-boot-relative').textContent = snapshot.boot.relative;
+            document.getElementById('last-boot-date').textContent = snapshot.boot.date;
+            document.getElementById('boot-type-badge').textContent = snapshot.boot.badge;
+
+            document.getElementById('last-shutdown-time').textContent = snapshot.shutdown.time;
+            document.getElementById('last-shutdown-duration').textContent = snapshot.shutdown.duration;
+            document.getElementById('last-shutdown-date').textContent = snapshot.shutdown.date;
+            document.getElementById('shutdown-status-badge').textContent = snapshot.shutdown.badge;
+
+            currentSessionSeconds = snapshot.sessionSeconds;
+            const formatted = formatDuration(currentSessionSeconds);
+            document.getElementById('live-session-clock').textContent = formatted.verbose;
+            document.getElementById('header-uptime').textContent = formatted.compact;
+            document.getElementById('session-idle-time').textContent = snapshot.idleTime;
+
+            // 2. Last 5 Games
+            document.getElementById('total-gaming-week').textContent = snapshot.totalGamingWeek;
+            const gamesListEl = document.getElementById('games-list');
+            gamesListEl.innerHTML = snapshot.games.map((game, idx) => `
+                <div class="group flex items-center justify-between p-3 rounded-xl bg-zinc-900/60 hover:bg-zinc-800/70 border border-zinc-800/80 hover:border-zinc-700 transition-all">
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        <!-- Rank & Game Art Badge -->
+                        <div class="relative flex-shrink-0">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${game.color} flex items-center justify-center text-white shadow-md">
+                                <i data-lucide="${game.icon}" class="w-5 h-5"></i>
+                            </div>
+                            <span class="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-zinc-950 border border-zinc-700 text-[10px] font-mono font-bold flex items-center justify-center text-zinc-300">
+                                ${idx + 1}
+                            </span>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-sm font-semibold text-zinc-100 truncate group-hover:text-white transition-colors">${game.title}</h3>
+                                <span class="hidden sm:inline-block px-2 py-0.5 rounded text-[10px] font-mono border ${game.tagColor}">
+                                    ${game.platform}
+                                </span>
+                            </div>
+                            <p class="text-xs text-zinc-400 mt-0.5 flex items-center gap-1.5">
+                                <i data-lucide="clock" class="w-3 h-3 text-zinc-500"></i>
+                                <span>${game.lastPlayed}</span>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="text-right flex-shrink-0 ml-3">
+                        <span class="inline-block font-mono text-xs font-semibold text-zinc-200 bg-zinc-950/80 px-2.5 py-1 rounded-lg border border-zinc-800">
+                            ${game.duration}
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+
+            // 3. Internet Usage in Last 3 Login Sessions
+            const maxTotalGB = Math.max(...snapshot.networkSessions.map(s => s.downloadGB + s.uploadGB), 65);
+            const networkListEl = document.getElementById('network-sessions-list');
+            networkListEl.innerHTML = snapshot.networkSessions.map(session => {
+                const totalGB = (session.downloadGB + session.uploadGB).toFixed(1);
+                const dlPercent = Math.min(100, (session.downloadGB / maxTotalGB) * 100).toFixed(1);
+                const ulPercent = Math.min(100 - dlPercent, (session.uploadGB / maxTotalGB) * 100).toFixed(1);
+
+                return `
+                    <div class="p-3.5 rounded-xl bg-zinc-900/60 border ${session.isCurrent ? 'border-cyan-500/30' : 'border-zinc-800/80'}">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm font-semibold text-zinc-100">${session.label}</span>
+                                    ${session.isCurrent ? '<span class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">ACTIVE</span>' : ''}
+                                </div>
+                                <span class="text-xs font-mono text-zinc-400">${session.timeframe}</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-sm font-bold font-mono text-white">${totalGB} GB</span>
+                                <span class="block text-[11px] font-mono text-zinc-400">Peak: ${session.peakMbps}</span>
+                            </div>
+                        </div>
+
+                        <!-- Stacked Bandwidth Progress Bar -->
+                        <div class="w-full h-2.5 bg-zinc-950 rounded-full overflow-hidden flex p-0.5 border border-zinc-800/90 my-2.5">
+                            <div style="width: ${dlPercent}%" class="h-full bg-gradient-to-r from-cyan-500 to-cyan-400 rounded-l-full transition-all duration-500" title="Download: ${session.downloadGB} GB"></div>
+                            <div style="width: ${ulPercent}%" class="h-full bg-gradient-to-r from-violet-500 to-purple-400 rounded-r-full ml-0.5 transition-all duration-500" title="Upload: ${session.uploadGB} GB"></div>
+                        </div>
+
+                        <!-- Breakdown Row -->
+                        <div class="flex items-center justify-between text-xs font-mono text-zinc-400">
+                            <span class="flex items-center gap-1 text-cyan-300">
+                                <i data-lucide="arrow-down" class="w-3 h-3"></i> ${session.downloadGB.toFixed(1)} GB
+                            </span>
+                            <span class="flex items-center gap-1 text-violet-300">
+                                <i data-lucide="arrow-up" class="w-3 h-3"></i> ${session.uploadGB.toFixed(1)} GB
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 4. Last Active Browser
+            document.getElementById('browser-status-pill').textContent = snapshot.browser.status;
+            document.getElementById('browser-widget-content').innerHTML = `
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${snapshot.browser.color} flex items-center justify-center shadow-lg flex-shrink-0">
+                    ${snapshot.browser.iconSvg}
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-base font-bold text-white truncate">${snapshot.browser.name}</h3>
+                        <span class="text-xs font-mono text-amber-400 flex-shrink-0">${snapshot.browser.lastActive}</span>
+                    </div>
+                    <p class="text-xs font-mono text-zinc-400 mt-0.5">${snapshot.browser.version}</p>
+                    <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-300 max-w-full">
+                        <i data-lucide="link" class="w-3 h-3 text-cyan-400 flex-shrink-0"></i>
+                        <span class="truncate">${snapshot.browser.domain}</span>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('browser-metrics-grid').innerHTML = `
+                <div class="bg-zinc-900/70 rounded-xl p-2.5 border border-zinc-800/80">
+                    <span class="text-[10px] uppercase tracking-wider text-zinc-500 block">Open Tabs</span>
+                    <span class="text-xs font-mono font-semibold text-zinc-200 mt-0.5 block">${snapshot.browser.tabs}</span>
+                </div>
+                <div class="bg-zinc-900/70 rounded-xl p-2.5 border border-zinc-800/80">
+                    <span class="text-[10px] uppercase tracking-wider text-zinc-500 block">Memory</span>
+                    <span class="text-xs font-mono font-semibold text-zinc-200 mt-0.5 block">${snapshot.browser.ram}</span>
+                </div>
+                <div class="bg-zinc-900/70 rounded-xl p-2.5 border border-zinc-800/80">
+                    <span class="text-[10px] uppercase tracking-wider text-zinc-500 block">Process</span>
+                    <span class="text-xs font-mono font-semibold text-zinc-200 mt-0.5 block">${snapshot.browser.pid}</span>
+                </div>
+            `;
+
+            // 5. Last Activity on PC (Timeline)
+            const timelineEl = document.getElementById('activity-timeline');
+            timelineEl.innerHTML = snapshot.activities.map((item, index) => `
+                <div class="relative pl-3 group">
+                    <!-- Timeline Dot -->
+                    <span class="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full ${index === 0 ? 'bg-cyan-400 ring-4 ring-cyan-500/20' : 'bg-zinc-700 group-hover:bg-zinc-500'} transition-colors"></span>
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-xs font-semibold text-zinc-100">${item.title}</span>
+                                <span class="px-1.5 py-0.2 rounded text-[9px] font-mono border ${item.badgeColor}">${item.badge}</span>
+                            </div>
+                            <p class="text-xs text-zinc-400 mt-0.5 truncate">${item.detail}</p>
+                        </div>
+                        <span class="text-[11px] font-mono text-zinc-500 flex-shrink-0">${item.time}</span>
+                    </div>
+                </div>
+            `).join('');
+
+            // Re-initialize Lucide icons for newly injected DOM elements
+            lucide.createIcons();
+        }
+
+        // --- Refresh Matrix Handler ---
+        function refreshMatrix() {
+            const btn = document.getElementById('refresh-matrix-btn');
+            const icon = document.getElementById('refresh-icon');
+            
+            // Spin icon
+            icon.classList.add('animate-spin');
+            btn.disabled = true;
+
+            // Cycle to next snapshot
+            currentSnapshotIndex = (currentSnapshotIndex + 1) % matrixSnapshots.length;
+
+            setTimeout(() => {
+                renderDashboard(matrixSnapshots[currentSnapshotIndex]);
+
+                // Update sync timestamp
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                document.getElementById('last-sync-label').textContent = `Synced at ${timeStr}`;
+
+                // Flash border highlight on all bento cards
+                document.querySelectorAll('.bento-card').forEach(card => {
+                    card.classList.remove('matrix-updated');
+                    void card.offsetWidth; // trigger reflow
+                    card.classList.add('matrix-updated');
+                });
+
+                // Stop spin & re-enable button
+                icon.classList.remove('animate-spin');
+                btn.disabled = false;
+
+                // Show sleek toast notification
+                showToast(`Telemetry matrix synchronized (Snapshot #${currentSnapshotIndex + 1})`);
+            }, 420);
+        }
+
+        // --- Custom Toast Notification (No alert() used) ---
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl bg-zinc-900/95 border border-cyan-500/40 text-zinc-100 text-xs font-medium shadow-2xl backdrop-blur-md transform transition-all duration-300 translate-y-2 opacity-0';
+            toast.innerHTML = `
+                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                <span class="font-mono">${message}</span>
+            `;
+            container.appendChild(toast);
+
+            // Animate in
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            // Auto dismiss
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // --- Initialize on Load ---
+        window.addEventListener('DOMContentLoaded', () => {
+            renderDashboard(matrixSnapshots[0]);
+        });
+    </script>
+</body>
+</html>

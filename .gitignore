@@ -10,8 +10,11 @@
 *.tmp
 *.bak
 
-# Legacy / Publish Folders
-SysPulse-App/
+# Unified Standalone Release Folder (track only SysPulse.exe and icon, never runtime data)
+SysPulse-App/*
+!SysPulse-App/SysPulse.exe
+!SysPulse-App/Assets/
+!SysPulse-App/Assets/syspulse.ico
 publish/
 
 # SysPulse Local User Telemetry, CSV Audit Logs & QA Test Reports (never commit personal PC data)

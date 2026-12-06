@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>SysPulse</AssemblyName>
+    <RootNamespace>SysPulse</RootNamespace>
+    <Version>2.5.0</Version>
+    <Product>SysPulse // PC Telemetry Matrix</Product>
+    <Authors>AliElbakly</Authors>
+    <Company>AliElbakly</Company>
+    <Copyright>Copyright © 2026 AliElbakly (alialbaqly@gmail.com). All rights reserved.</Copyright>
+    <Description>100% Offline Real-Time Windows PC Telemetry Desktop Matrix by AliElbakly (alialbaqly@gmail.com)</Description>
+    <ApplicationIcon>Assets\syspulse.ico</ApplicationIcon>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\syspulse.ico" />
+    <Content Include="Assets\syspulse.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>
